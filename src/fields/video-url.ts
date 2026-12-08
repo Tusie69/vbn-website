@@ -17,6 +17,7 @@ export function videoUrlField(label: string): Field {
     type: 'text',
     label,
     admin: { description: 'Dán đường dẫn đầy đủ, bắt đầu bằng https://. Để trống nếu không có video.' },
+    hooks: { beforeValidate: [({ value }) => (typeof value === 'string' ? value.trim() : value)] },
     validate: (value: unknown) => {
       if (value === undefined || value === null || value === '') return true
       return typeof value === 'string' && isHttpUrl(value.trim()) ? true : 'Đường dẫn video phải bắt đầu bằng http:// hoặc https://.'

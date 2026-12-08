@@ -1,6 +1,7 @@
 import type { SanitizedCollectionConfig } from 'payload'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { setRevalidator } from '../../src/hooks/revalidate'
+import { shape, shapesOf } from './support/field-shape'
 import { closeTestPayload, getTestPayload, resetTestData, type TestPayload } from './support/payload'
 
 let payload: TestPayload
@@ -21,12 +22,6 @@ afterEach(() => restore())
 afterAll(closeTestPayload)
 
 const config = (slug: string) => (payload.collections as unknown as Record<string, { config: SanitizedCollectionConfig }>)[slug].config
-const SYSTEM = ['id', 'createdAt', 'updatedAt', '_status', 'slugLocked']
-const fieldNames = (slug: string) =>
-  config(slug)
-    .flattenedFields.map((f) => f.name)
-    .filter((n) => !SYSTEM.includes(n))
-    .sort()
 const asUser = (user: unknown) => ({ user, overrideAccess: false as const })
 
 describe('collection achievements', () => {
@@ -44,13 +39,26 @@ describe('collection achievements', () => {
     ])
   })
 
-  test('thành tựu có đúng các ô mục 6 và không có ô nào ngoài danh sách', () => {
+  test('thành tựu có đúng các ô mục 6, đúng kiểu, localized và bắt buộc, không có ô nào ngoài danh sách', () => {
     // Mục 6: tên, mốc thời gian, loại, mô tả ngắn, nội dung, bộ ảnh, video.
-    const spec = ['title', 'achievedAt', 'type', 'excerpt', 'content', 'images', 'videoUrl']
-    const structural = ['slug', 'seo']
+    const spec = {
+      title: shape('text', { localized: true, required: true }),
+      achievedAt: shape('date'),
+      type: shape('select', { required: true }),
+      excerpt: shape('textarea', { localized: true }),
+      content: shape('richText', { localized: true }),
+      images: shape('array'),
+      videoUrl: shape('text'),
+    }
+    const structural = { slug: shape('text'), seo: shape('group') }
     // Bổ sung có chủ ý: một ảnh đại diện duy nhất cho trang danh sách thành tựu.
-    const deliberate = ['featuredImage']
-    expect(fieldNames('achievements')).toEqual([...spec, ...structural, ...deliberate].sort())
+    const deliberate = { featuredImage: shape('upload', { relationTo: 'media' }) }
+    expect(shapesOf(config('achievements'))).toEqual({ ...spec, ...structural, ...deliberate })
+  })
+
+  test('nhãn trong trang quản trị dùng đúng tên đặc tả', () => {
+    const labels = Object.fromEntries(config('achievements').flattenedFields.map((f) => [f.name, (f as { label?: unknown }).label]))
+    expect(labels).toMatchObject({ title: 'Tên', achievedAt: 'Mốc thời gian', type: 'Loại', excerpt: 'Mô tả ngắn', content: 'Nội dung', images: 'Bộ ảnh', videoUrl: 'Video' })
   })
 
   test('thành tựu có bộ ảnh nhiều dòng, mỗi dòng có chú thích', async () => {
@@ -111,13 +119,42 @@ describe('collection albums', () => {
     expect(readB.related).toMatchObject({ relationTo: 'achievements', value: { id: achievement.id } })
   })
 
-  test('album có đúng các ô mục 6 và không có ô nào ngoài danh sách', () => {
+  test('album có đúng các ô mục 6, đúng kiểu, localized và bắt buộc, không có ô nào ngoài danh sách', () => {
     // Mục 6: tên sự kiện, ngày, ảnh bìa, bộ ảnh, link video, liên kết tới tin hoặc thành tựu liên quan.
-    const spec = ['title', 'eventDate', 'coverImage', 'images', 'videoUrl', 'related']
-    const structural = ['slug', 'seo']
+    const spec = {
+      title: shape('text', { localized: true, required: true }),
+      eventDate: shape('date'),
+      coverImage: shape('upload', { relationTo: 'media' }),
+      images: shape('array'),
+      videoUrl: shape('text'),
+      related: shape('relationship', { relationTo: ['posts', 'achievements'] }),
+    }
+    const structural = { slug: shape('text'), seo: shape('group') }
     // Bổ sung có chủ ý: mô tả ngắn cho trang Thư viện.
-    const deliberate = ['description']
-    expect(fieldNames('albums')).toEqual([...spec, ...structural, ...deliberate].sort())
+    const deliberate = { description: shape('textarea', { localized: true }) }
+    expect(shapesOf(config('albums'))).toEqual({ ...spec, ...structural, ...deliberate })
+  })
+
+  test('nhãn album dùng đúng tên đặc tả và không trùng nhãn ảnh đại diện', () => {
+    const labels = Object.fromEntries(config('albums').flattenedFields.map((f) => [f.name, (f as { label?: unknown }).label]))
+    expect(labels).toMatchObject({ title: 'Tên sự kiện', eventDate: 'Ngày', coverImage: 'Ảnh bìa', images: 'Bộ ảnh', videoUrl: 'Link video' })
+  })
+
+  test('chú thích ảnh trong bộ ảnh có localized, ảnh bắt buộc', () => {
+    for (const slug of ['albums', 'achievements']) {
+      const images = config(slug).flattenedFields.find((f) => f.name === 'images') as { fields: { name: string; type: string; localized?: boolean; required?: boolean }[] }
+      const rows = Object.fromEntries(images.fields.filter((f) => f.name !== 'id').map((f) => [f.name, f]))
+      expect(rows.caption).toMatchObject({ type: 'text', localized: true })
+      expect(rows.image).toMatchObject({ type: 'upload', required: true })
+    }
+  })
+
+  test('đường dẫn video được cắt khoảng trắng đầu cuối trước khi lưu', async () => {
+    const doc = await payload.create({
+      collection: 'albums',
+      data: { title: 'Video có khoảng trắng', _status: 'published', videoUrl: '  https://video.kiem-thu.test/x  ' },
+    })
+    expect(doc.videoUrl).toBe('https://video.kiem-thu.test/x')
   })
 
   test('album có ngày sự kiện và link video; link sai dạng bị từ chối', async () => {

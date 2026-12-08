@@ -1,6 +1,8 @@
 import type { SanitizedCollectionConfig } from 'payload'
+import sharp from 'sharp'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { setRevalidator } from '../../src/hooks/revalidate'
+import { shape, shapesOf } from './support/field-shape'
 import { closeTestPayload, getTestPayload, resetTestData, type TestPayload } from './support/payload'
 
 let payload: TestPayload
@@ -21,12 +23,6 @@ afterEach(() => restore())
 afterAll(closeTestPayload)
 
 const config = () => (payload.collections as unknown as Record<string, { config: SanitizedCollectionConfig }>)['posts'].config
-const SYSTEM = ['id', 'createdAt', 'updatedAt', '_status', 'slugLocked']
-const fieldNames = () =>
-  config()
-    .flattenedFields.map((f) => f.name)
-    .filter((n) => !SYSTEM.includes(n))
-    .sort()
 const fieldNamed = (name: string) => {
   const found = config().flattenedFields.find((f) => f.name === name)
   if (!found) throw new Error(`Không có ô ${name}`)
@@ -38,11 +34,22 @@ const createPost = (data: Record<string, unknown>) =>
   payload.create({ collection: 'posts', data: { title: 'Bản tin kiểm thử', category: 'tin-tuc-chung', ...data } })
 
 describe('collection posts', () => {
-  test('tin bài có đúng các ô mục 6 và không có ô nào ngoài danh sách', () => {
+  test('tin bài có đúng các ô mục 6, đúng kiểu, localized và bắt buộc, không có ô nào ngoài danh sách', () => {
     // Mục 6: tiêu đề, đường dẫn, chuyên mục, ảnh đại diện, trích dẫn ngắn, nội dung, ngày đăng, đánh dấu nổi bật, thời gian và địa điểm (tin sự kiện).
-    const spec = ['title', 'slug', 'category', 'featuredImage', 'excerpt', 'content', 'publishedAt', 'featured', 'eventStart', 'eventLocation']
-    const structural = ['seo']
-    expect(fieldNames()).toEqual([...spec, ...structural].sort())
+    const spec = {
+      title: shape('text', { localized: true, required: true }),
+      slug: shape('text'),
+      category: shape('select', { required: true }),
+      featuredImage: shape('upload', { relationTo: 'media' }),
+      excerpt: shape('textarea', { localized: true }),
+      content: shape('richText', { localized: true }),
+      publishedAt: shape('date'),
+      featured: shape('checkbox'),
+      eventStart: shape('date'),
+      eventLocation: shape('text', { localized: true }),
+    }
+    const structural = { seo: shape('group') }
+    expect(shapesOf(config())).toEqual({ ...spec, ...structural })
   })
 
   test('đánh dấu nổi bật là ô tick, mặc định tắt', async () => {
@@ -154,5 +161,91 @@ describe('collection posts', () => {
     await expect(
       payload.create({ collection: 'posts', data: { title: 'Do khách', category: 'tin-tuc-chung' }, ...asUser(undefined) }),
     ).rejects.toThrow()
+  })
+
+  test('đưa tin sự kiện từ bản nháp lên công bố mà thiếu thời gian hoặc địa điểm thì bị từ chối', async () => {
+    const draft = await payload.create({
+      collection: 'posts',
+      data: { title: 'Sự kiện nháp', category: 'su-kien-vbn', _status: 'draft' },
+      draft: true,
+    })
+    await expect(payload.update({ collection: 'posts', id: draft.id, data: { _status: 'published' } })).rejects.toThrow()
+    await payload.update({ collection: 'posts', id: draft.id, data: { eventStart: '2027-03-01T09:00:00.000Z' }, draft: true })
+    await expect(payload.update({ collection: 'posts', id: draft.id, data: { _status: 'published' } })).rejects.toThrow()
+    await payload.update({ collection: 'posts', id: draft.id, data: { eventLocation: 'Hội trường kiểm thử' }, draft: true })
+    const published = await payload.update({ collection: 'posts', id: draft.id, data: { _status: 'published' } })
+    expect(published._status).toBe('published')
+    expect(published.eventLocation).toBe('Hội trường kiểm thử')
+  })
+
+  test('sửa tin sự kiện đang công bố rồi xóa địa điểm thì bị từ chối', async () => {
+    const doc = await createPost({
+      category: 'su-kien-vbn',
+      _status: 'published',
+      eventStart: '2027-03-01T09:00:00.000Z',
+      eventLocation: 'Hội trường kiểm thử',
+    })
+    await expect(payload.update({ collection: 'posts', id: doc.id, data: { eventLocation: '' } })).rejects.toThrow()
+  })
+
+  test('tin không phải sự kiện không lưu thời gian và địa điểm dù cập nhật từng phần chỉ gửi hai ô đó', async () => {
+    const doc = await createPost({ category: 'tin-tuc-chung' })
+    const saved = await payload.update({
+      collection: 'posts',
+      id: doc.id,
+      data: { eventStart: '2027-03-01T09:00:00.000Z', eventLocation: 'X' },
+    })
+    expect(saved.eventStart ?? null).toBeNull()
+    expect(saved.eventLocation ?? null).toBeNull()
+  })
+
+  test('ngày đăng tự điền khi công bố nếu chưa nhập, giữ nguyên nếu đã nhập, và bản nháp thì để trống', async () => {
+    const draft = await payload.create({ collection: 'posts', data: { title: 'Nháp ngày đăng', category: 'tin-tuc-chung' }, draft: true })
+    expect(draft.publishedAt ?? null).toBeNull()
+    const before = Date.now()
+    const published = await payload.update({ collection: 'posts', id: draft.id, data: { _status: 'published' } })
+    expect(new Date(published.publishedAt).getTime()).toBeGreaterThanOrEqual(before - 1000)
+
+    const chosen = await createPost({ title: 'Ngày chọn tay', _status: 'published', publishedAt: '2026-01-02T03:04:05.000Z' })
+    expect(chosen.publishedAt).toBe('2026-01-02T03:04:05.000Z')
+    const again = await payload.update({ collection: 'posts', id: chosen.id, data: { title: 'Ngày chọn tay (sửa)' } })
+    expect(again.publishedAt).toBe('2026-01-02T03:04:05.000Z')
+  })
+
+  test('làm mới trang lỗi thì việc lưu bài vẫn thành công', async () => {
+    restore()
+    restore = setRevalidator(() => {
+      throw new Error('Không có bộ nhớ làm việc của Next')
+    })
+    const doc = await createPost({ title: 'Lưu dù lỗi làm mới', _status: 'published' })
+    expect(doc._status).toBe('published')
+    const { docs } = await payload.find({ collection: 'posts', where: { id: { equals: doc.id } } })
+    expect(docs).toHaveLength(1)
+  })
+
+  test('cờ context.disableRevalidate tắt việc làm mới trang', async () => {
+    await payload.create({
+      collection: 'posts',
+      data: { title: 'Công bố từ tập lệnh', category: 'tin-tuc-chung', _status: 'published' },
+      context: { disableRevalidate: true },
+    })
+    expect(requested).toEqual([])
+  })
+
+  describe('ảnh đại diện chỉ nhận ảnh loại đại diện', () => {
+    async function png(width: number, height: number) {
+      const data = await sharp({ create: { width, height, channels: 3, background: { r: 10, g: 20, b: 30 } } }).png().toBuffer()
+      return { data, mimetype: 'image/png', name: `anh-${width}x${height}.png`, size: data.length }
+    }
+
+    test('ảnh chân dung bị từ chối ở ô ảnh đại diện, ảnh đại diện được nhận', async () => {
+      const portrait = await payload.create({ collection: 'media', data: { alt: 'Chân dung thử', kind: 'portrait' }, file: await png(700, 700) })
+      const featured = await payload.create({ collection: 'media', data: { alt: 'Đại diện thử', kind: 'featured' }, file: await png(1300, 731) })
+      await expect(
+        createPost({ title: 'Ảnh sai loại', _status: 'published', featuredImage: portrait.id }),
+      ).rejects.toThrow()
+      const ok = await createPost({ title: 'Ảnh đúng loại', _status: 'published', featuredImage: featured.id })
+      expect((ok.featuredImage as { id: number }).id).toBe(featured.id)
+    })
   })
 })

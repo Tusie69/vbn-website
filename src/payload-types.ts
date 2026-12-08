@@ -263,7 +263,7 @@ export interface Post {
    */
   eventLocation?: string | null;
   /**
-   * Dùng để sắp xếp và hiển thị trên trang tin.
+   * Dùng để sắp xếp và hiển thị trên trang tin. Để trống thì tự lấy lúc công bố.
    */
   publishedAt?: string | null;
   /**

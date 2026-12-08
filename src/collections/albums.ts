@@ -21,11 +21,11 @@ export const Albums: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'title', type: 'text', label: 'Tên album', required: true, localized: true },
+    { name: 'title', type: 'text', label: 'Tên sự kiện', required: true, localized: true },
     slugField(),
     { name: 'eventDate', type: 'date', label: 'Ngày', admin: { description: 'Ngày diễn ra sự kiện.', date: { pickerAppearance: 'dayOnly' } } },
     { name: 'description', type: 'textarea', label: 'Mô tả ngắn', localized: true, maxLength: 300 },
-    { name: 'coverImage', type: 'upload', relationTo: 'media', label: 'Ảnh đại diện', admin: { description: 'Chọn ảnh thuộc loại Ảnh đại diện (16:9).' } },
+    { name: 'coverImage', type: 'upload', relationTo: 'media', label: 'Ảnh bìa', filterOptions: { kind: { equals: 'featured' } }, admin: { description: 'Chọn ảnh thuộc loại Ảnh đại diện (16:9).' } },
     imageGalleryField(),
     videoUrlField('Link video'),
     {
