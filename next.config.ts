@@ -1,10 +1,12 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
+import { getAdminRoute } from './src/lib/admin-route'
 
-const adminRoute = process.env.PAYLOAD_ADMIN_ROUTE ?? '/quan-tri-vbn'
+const adminRoute = getAdminRoute()
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: import.meta.dirname,
+  env: { PAYLOAD_ADMIN_ROUTE: adminRoute },
   async rewrites() {
     return {
       beforeFiles: [

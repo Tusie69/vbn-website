@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { getAdminRoute } from './lib/admin-route'
 
 const nextAdminFolder = '/admin'
 
 export function middleware(request: NextRequest) {
-  const adminRoute = process.env.PAYLOAD_ADMIN_ROUTE ?? '/quan-tri-vbn'
-  if (adminRoute !== nextAdminFolder) {
+  if (getAdminRoute() !== nextAdminFolder) {
     return NextResponse.rewrite(new URL('/khong-ton-tai', request.url))
   }
   return NextResponse.next()

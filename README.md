@@ -14,7 +14,7 @@ pnpm dev
 ```
 
 - Trang công khai: http://localhost:3000
-- Trang quản trị: http://localhost:3000 cộng giá trị `PAYLOAD_ADMIN_ROUTE` (mặc định trong mã: `/quan-tri-vbn`). Lần đầu vào, Payload yêu cầu tạo người dùng đầu tiên.
+- Trang quản trị: http://localhost:3000 cộng giá trị `PAYLOAD_ADMIN_ROUTE`. Lần đầu vào, Payload yêu cầu tạo người dùng đầu tiên.
 
 ## Biến môi trường
 
@@ -22,7 +22,7 @@ pnpm dev
 | --- | --- |
 | `DATABASE_URI` | Chuỗi kết nối Postgres |
 | `PAYLOAD_SECRET` | Khóa bí mật của Payload |
-| `PAYLOAD_ADMIN_ROUTE` | Đường dẫn vào trang quản trị, khác `/admin` |
+| `PAYLOAD_ADMIN_ROUTE` | Đường dẫn vào trang quản trị, bắt buộc, khác `/admin`. Đọc lúc build; đổi giá trị phải build lại |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Dùng bởi `docker/compose.dev.yml` |
 
 ## Kiểm thử

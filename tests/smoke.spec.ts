@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { getAdminRoute } from '../src/lib/admin-route'
 
-const adminRoute = process.env.PAYLOAD_ADMIN_ROUTE ?? '/quan-tri-vbn'
+const adminRoute = getAdminRoute()
 
 test('trang chủ trả về 200 và có đúng một thẻ h1', async ({ page }) => {
   const response = await page.goto('/')

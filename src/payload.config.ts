@@ -4,6 +4,7 @@ import { vi } from '@payloadcms/translations/languages/vi'
 import path from 'node:path'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
+import { getAdminRoute } from './lib/admin-route'
 
 function requireEnv(name: string): string {
   const value = process.env[name]
@@ -13,7 +14,7 @@ function requireEnv(name: string): string {
 
 export default buildConfig({
   admin: { user: 'users' },
-  routes: { admin: process.env.PAYLOAD_ADMIN_ROUTE ?? '/quan-tri-vbn' },
+  routes: { admin: getAdminRoute() },
   collections: [
     {
       slug: 'users',
