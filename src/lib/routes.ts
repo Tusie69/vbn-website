@@ -7,6 +7,45 @@
  * thật vẫn trả bản cũ.
  */
 
+/** Trang chủ. */
+export const HOME_PATH = '/'
+
+/** Trang Giới thiệu. */
+export const ABOUT_PATH = '/gioi-thieu'
+
+/** Trang Tầm nhìn và sứ mệnh. */
+export const VISION_PATH = '/gioi-thieu/tam-nhin-su-menh'
+
+/** Trang Lịch sử. */
+export const HISTORY_PATH = '/gioi-thieu/lich-su'
+
+/** Danh sách Thành tựu. Trang một thành tựu nằm dưới đường dẫn này. */
+export const ACHIEVEMENTS_PATH = '/thanh-tuu'
+
+/** Trang gốc của nhóm Ấn phẩm. */
+export const PUBLICATIONS_HUB_PATH = '/an-pham'
+
+/** Trang Gửi bài. */
+export const SUBMISSIONS_PATH = '/an-pham/gui-bai'
+
+/** Danh sách Tin tức. Chuyên mục và trang một tin đều nằm dưới đường dẫn này. */
+export const NEWS_PATH = '/tin-tuc'
+
+/** Danh sách Thư viện. Trang một album nằm dưới đường dẫn này. */
+export const GALLERY_PATH = '/thu-vien'
+
+/** Trang Liên hệ. */
+export const CONTACT_PATH = '/lien-he'
+
+/** Trang Câu hỏi thường gặp. */
+export const FAQ_PATH = '/lien-he/cau-hoi-thuong-gap'
+
+/** Trang Tìm kiếm. */
+export const SEARCH_PATH = '/tim-kiem'
+
+/** Trang Chính sách dữ liệu. */
+export const DATA_POLICY_PATH = '/chinh-sach-du-lieu'
+
 /** Danh sách số Tập san. Trang một số và trang một bài nằm dưới đường dẫn này. */
 export const JOURNAL_PATH = '/an-pham/tap-san'
 
@@ -31,3 +70,15 @@ export const journalArticlePath = (issueSlug: string, articleSlug: string): stri
 
 /** Trang của một thành viên Hội đồng. */
 export const memberPath = (slug: string): string => `${MEMBERS_PATH}/${slug}`
+
+/** Trang của một thành tựu. */
+export const achievementPath = (slug: string): string => `${ACHIEVEMENTS_PATH}/${slug}`
+
+/** Trang của một tin. Cùng cấp với trang chuyên mục tin, nên slug tin không được trùng mã chuyên mục. */
+export const postPath = (slug: string): string => `${NEWS_PATH}/${slug}`
+
+/** Trang một chuyên mục tin, ví dụ Sự kiện của Viện. */
+export const newsCategoryPath = (category: string): string => `${NEWS_PATH}/${category}`
+
+/** Trang của một album. */
+export const albumPath = (slug: string): string => `${GALLERY_PATH}/${slug}`

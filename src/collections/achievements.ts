@@ -5,6 +5,7 @@ import { imageGalleryField } from '../fields/image-gallery'
 import { slugField } from '../fields/slug'
 import { videoUrlField } from '../fields/video-url'
 import { revalidateFor } from '../hooks/revalidate'
+import { ACHIEVEMENTS_PATH, achievementPath } from '../lib/routes'
 
 export const ACHIEVEMENT_TYPES = [
   { label: 'Công trình nghiên cứu', value: 'cong-trinh-nghien-cuu' },
@@ -23,7 +24,7 @@ export const Achievements: CollectionConfig = {
     afterChange: [
       revalidateFor((doc) => {
         const { slug } = doc as { slug?: string }
-        return [slug && `/thanh-tuu/${slug}`, '/thanh-tuu'].filter((p): p is string => Boolean(p))
+        return [slug && achievementPath(slug), ACHIEVEMENTS_PATH].filter((p): p is string => Boolean(p))
       }),
     ],
   },
