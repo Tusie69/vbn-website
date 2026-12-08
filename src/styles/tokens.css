@@ -44,9 +44,30 @@
   --breakpoint-lg: 1200px;
 
   --container-prose: 720px;
+
+  --layout-container: 1200px;
+  --layout-margin-desktop: 24px;
+  --layout-margin-mobile: 16px;
+  --layout-columns: 12;
+  --layout-gutter: 24px;
+  --layout-section-gap-desktop: 80px;
+  --layout-section-gap-mobile: 48px;
+}
+
+:root {
+  --layout-margin: var(--layout-margin-mobile);
+  --layout-section-gap: var(--layout-section-gap-mobile);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --layout-margin: var(--layout-margin-desktop);
+    --layout-section-gap: var(--layout-section-gap-desktop);
+  }
 }
 
 @theme inline {
+  --color-*: initial;
   --color-primary: var(--vbn-primary);
   --color-primary-dark: var(--vbn-primary-dark);
   --color-navy: var(--vbn-navy);

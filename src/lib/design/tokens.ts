@@ -28,6 +28,15 @@ export const tokens = {
     xl: 48,
     '2xl': 80,
   },
+  layout: {
+    containerMax: 1200,
+    margin: { desktop: 24, mobile: 16 },
+    columns: 12,
+    gutter: 24,
+    sectionGap: { desktop: 80, mobile: 48 },
+  },
+  // Giá trị px của từng khóa. Lưu ý: lg là 1200, không phải 1024 như mặc định của Tailwind.
+  // xs = 480, sm = 768, md = 992, lg = 1200
   breakpoints: {
     xs: 480,
     sm: 768,

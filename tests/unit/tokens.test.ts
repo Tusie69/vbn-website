@@ -94,6 +94,33 @@ describe('khoảng cách và điểm ngắt', () => {
   })
 })
 
+describe('bố cục', () => {
+  test('số đo bố cục trong tokens.css khớp tokens.ts', () => {
+    const l = tokens.layout
+    expect(l).toEqual({
+      containerMax: 1200,
+      margin: { desktop: 24, mobile: 16 },
+      columns: 12,
+      gutter: 24,
+      sectionGap: { desktop: 80, mobile: 48 },
+    })
+    expect(cssVar('--layout-container')).toBe(`${l.containerMax}px`)
+    expect(cssVar('--layout-margin-desktop')).toBe(`${l.margin.desktop}px`)
+    expect(cssVar('--layout-margin-mobile')).toBe(`${l.margin.mobile}px`)
+    expect(cssVar('--layout-columns')).toBe(String(l.columns))
+    expect(cssVar('--layout-gutter')).toBe(`${l.gutter}px`)
+    expect(cssVar('--layout-section-gap-desktop')).toBe(`${l.sectionGap.desktop}px`)
+    expect(cssVar('--layout-section-gap-mobile')).toBe(`${l.sectionGap.mobile}px`)
+  })
+
+  test('khoảng cách bố cục đều là bội số của 8', () => {
+    const l = tokens.layout
+    for (const v of [l.margin.desktop, l.margin.mobile, l.gutter, l.sectionGap.desktop, l.sectionGap.mobile]) {
+      expect(v % 8).toBe(0)
+    }
+  })
+})
+
 describe('cỡ chữ', () => {
   const expected = {
     banner: [48, 30, 700, 1.25],
