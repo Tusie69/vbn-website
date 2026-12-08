@@ -41,3 +41,9 @@ Lần đầu cần `pnpm exec playwright install`.
 - Tiêu đề nhóm trên thanh điều hướng: `Collections`
 - Mô tả meta của trang: `Payload is a headless CMS and application framework built with TypeScript, Node.js, and React.`
 - Tên site trong meta và hậu tố tiêu đề tab: `Payload App`, `Payload`
+
+## Hệ thiết kế
+
+Màu, cỡ chữ, khoảng cách, điểm ngắt và số đo bố cục khai báo một lần ở `src/lib/design/tokens.ts` và `src/styles/tokens.css`; `tests/unit/tokens.test.ts` bắt mọi chỗ hai tệp lệch nhau. Không viết mã màu trực tiếp, không dùng `#FB631A`.
+
+- `--vbn-link` (`text-link`) chỉ dùng cho chữ liên kết trên nền `--vbn-bg`: tương phản 4.94:1. Trên `--vbn-bg-alt` nó chỉ đạt 4.37:1, thấp hơn mức 4.5:1, nên liên kết trên nền đó dùng `--vbn-primary` (`text-primary`, 5.95:1). Mã màu là của Viện, không chỉnh.

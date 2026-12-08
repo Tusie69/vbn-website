@@ -4,6 +4,7 @@ export const tokens = {
     primaryDark: '#0F467A',
     navy: '#284080',
     blueLight: '#0868B0',
+    // Chỉ dùng cho chữ liên kết trên bg (4.94:1). Trên bgAlt chỉ đạt 4.37:1, nên ở đó dùng primary (5.95:1).
     link: '#1E73BE',
     accent: '#A51F24',
     bg: '#FFFFFF',

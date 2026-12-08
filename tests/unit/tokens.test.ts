@@ -21,10 +21,17 @@ function contrast(a: string, b: string): number {
 }
 
 function cssVar(name: string): string {
-  const match = css.match(new RegExp(`${name}:\s*([^;]+);`))
+  const match = css.match(new RegExp(String.raw`(?:^|[\s;{])${name}:\s*([^;]+);`))
   if (!match) throw new Error(`tokens.css thiếu biến ${name}`)
   return match[1].trim()
 }
+
+function cssNames(prefix: string): string[] {
+  const names = [...css.matchAll(new RegExp(String.raw`(?:^|[\s;{])(${prefix}[a-z0-9-]*)\s*:`, 'g'))].map((m) => m[1])
+  return names.filter((n) => !n.includes('--line-height') && !n.includes('--font-weight')).sort()
+}
+
+const kebab = (key: string) => key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
 
 const expectedColors = {
   primary: '#135DA3',
@@ -57,22 +64,79 @@ describe('màu', () => {
 
   test('mọi cặp chữ trên nền đạt tương phản từ 4.5:1', () => {
     const c = tokens.colors
-    const pairs: [string, string][] = [
-      [c.text, c.bg],
-      [c.textMuted, c.bg],
-      [c.primary, c.bg],
-      [c.bg, c.primary],
-      [c.bg, c.primaryDark],
-      [c.link, c.bg],
-    ]
+    const texts = [c.text, c.textMuted, c.primary, c.primaryDark, c.navy, c.blueLight, c.link, c.accent]
+    const pairs: [string, string][] = []
+    for (const fg of texts) {
+      pairs.push([fg, c.bg])
+      // link chỉ dùng trên bg: trên bgAlt chỉ đạt 4.37:1 (xem test bên dưới)
+      if (fg !== c.link) pairs.push([fg, c.bgAlt])
+    }
+    pairs.push([c.bg, c.primary], [c.bg, c.primaryDark], [c.bg, c.accent])
     for (const [fg, bg] of pairs) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5)
     }
   })
 
+  test('link không đạt 4.5:1 trên bgAlt, nên trên bgAlt dùng primary', () => {
+    const c = tokens.colors
+    expect(contrast(c.link, c.bgAlt)).toBeLessThan(4.5)
+    expect(contrast(c.primary, c.bgAlt)).toBeGreaterThanOrEqual(4.5)
+  })
+
   test('hàm tương phản đúng với giá trị chuẩn của WCAG', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5)
     expect(contrast('#777777', '#FFFFFF')).toBeCloseTo(4.48, 2)
+  })
+})
+
+describe('tokens.css không có token thừa hay thiếu so với tokens.ts', () => {
+  test('--vbn-*', () => {
+    expect(cssNames('--vbn-')).toEqual(Object.keys(tokens.colors).map((k) => `--vbn-${kebab(k)}`).sort())
+  })
+
+  test('--spacing-*', () => {
+    expect(cssNames('--spacing-')).toEqual(Object.keys(tokens.spacing).map((k) => `--spacing-${k}`).sort())
+  })
+
+  test('--breakpoint-*', () => {
+    expect(cssNames('--breakpoint-').filter((n) => n !== '--breakpoint-')).toEqual(
+      Object.keys(tokens.breakpoints).map((k) => `--breakpoint-${k}`).sort(),
+    )
+  })
+
+  test('--layout-*', () => {
+    const l = tokens.layout
+    const expected = [
+      '--layout-container',
+      '--layout-margin-desktop',
+      '--layout-margin-mobile',
+      '--layout-columns',
+      '--layout-gutter',
+      '--layout-section-gap-desktop',
+      '--layout-section-gap-mobile',
+      '--layout-margin',
+      '--layout-section-gap',
+    ].sort()
+    expect(Object.keys(l)).toEqual(['containerMax', 'margin', 'columns', 'gutter', 'sectionGap'])
+    expect([...new Set(cssNames('--layout-'))]).toEqual(expected)
+  })
+
+  test('ánh xạ --color-* trỏ đúng --vbn-* cùng tên', () => {
+    const mapped = [...css.matchAll(/(--color-[a-z-]+):\s*var\((--vbn-[a-z-]+)\)/g)].map((m) => [m[1], m[2]])
+    expect(mapped.sort()).toEqual(
+      Object.keys(tokens.colors)
+        .map((k) => [`--color-${kebab(k)}`, `--vbn-${kebab(k)}`])
+        .sort(),
+    )
+  })
+
+  test('hai biến bố cục đổi giá trị đúng tại breakpoint sm', () => {
+    expect(css).toContain(`@media (min-width: ${tokens.breakpoints.sm}px)`)
+    expect(css).toMatch(/--layout-margin:\s*var\(--layout-margin-mobile\)/)
+    expect(css).toMatch(/--layout-section-gap:\s*var\(--layout-section-gap-mobile\)/)
+    const media = css.slice(css.indexOf('@media'))
+    expect(media).toMatch(/--layout-margin:\s*var\(--layout-margin-desktop\)/)
+    expect(media).toMatch(/--layout-section-gap:\s*var\(--layout-section-gap-desktop\)/)
   })
 })
 
