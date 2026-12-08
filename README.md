@@ -21,6 +21,7 @@ pnpm dev
 | Biến | Ý nghĩa |
 | --- | --- |
 | `DATABASE_URI` | Chuỗi kết nối Postgres |
+| `DATABASE_URI_TEST` | Database riêng cho test integration (`vbn_test`). Bị xóa và tạo lại mỗi lần chạy; phải kết thúc bằng `_test` và khác `DATABASE_URI` |
 | `PAYLOAD_SECRET` | Khóa bí mật của Payload |
 | `PAYLOAD_ADMIN_ROUTE` | Đường dẫn vào trang quản trị, bắt buộc, khác `/admin`. Đọc lúc build; đổi giá trị phải build lại |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Dùng bởi `docker/compose.dev.yml` |
@@ -28,7 +29,8 @@ pnpm dev
 ## Kiểm thử
 
 ```bash
-pnpm vitest run                       # test đơn vị
+pnpm vitest run                       # test đơn vị và test integration (cần Postgres đang chạy)
+pnpm vitest run --project unit        # chỉ test đơn vị, không cần Postgres
 pnpm playwright test                  # test e2e trên chromium, firefox, webkit, iPhone 14, Pixel 7
 ```
 
