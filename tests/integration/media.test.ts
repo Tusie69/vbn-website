@@ -83,3 +83,19 @@ describe('collection media', () => {
     expect(doc.mimeType).toBe('image/webp')
   })
 })
+
+describe('phân quyền media', () => {
+  test('khách không tải ảnh lên được, biên tập viên thì được', async () => {
+    await payload.create({ collection: 'users', data: { email: 'nen@kiem-thu.local', password: 'mat-khau-thu-nghiem-1' } })
+    const editor = await payload.create({ collection: 'users', data: { email: 'bt@kiem-thu.local', password: 'mat-khau-thu-nghiem-1' } })
+    const file = await png(2400, 1800)
+    const data = { kind: 'featured', alt: 'Ảnh thử' }
+
+    await expect(payload.create({ collection: 'media', data, file, user: null, overrideAccess: false })).rejects.toThrow()
+    const { rows } = await payload.db.pool.query('SELECT count(*)::int AS n FROM "media"')
+    expect(rows[0].n).toBe(0)
+
+    const saved = await payload.create({ collection: 'media', data, file, user: { ...editor, collection: 'users' }, overrideAccess: false })
+    expect(saved.id).toBeDefined()
+  })
+})

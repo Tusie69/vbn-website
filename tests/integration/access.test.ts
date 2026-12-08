@@ -147,6 +147,33 @@ describe('khóa tài khoản khi nhập sai', () => {
   })
 })
 
+describe('mở khóa tài khoản', () => {
+  async function lockAccount(email: string) {
+    for (let i = 0; i < 5; i++) {
+      await payload.login({ collection: 'users', data: { email, password: 'sai-mat-khau' } }).catch(() => undefined)
+    }
+    await expect(payload.login({ collection: 'users', data: { email, password: 'mat-khau-thu-nghiem-1' } })).rejects.toThrow()
+  }
+  const unlockAs = (user: unknown, email: string) =>
+    payload.unlock({ collection: 'users', data: { email } as never, overrideAccess: false, req: { user } as never })
+
+  test('editor không mở khóa được tài khoản khác, admin thì được', async () => {
+    const editor = await userAs('editor')
+    await lockAccount('nen@kiem-thu.local')
+
+    await expect(unlockAs({ ...editor, collection: 'users' }, 'nen@kiem-thu.local')).rejects.toThrow()
+    await expect(
+      payload.login({ collection: 'users', data: { email: 'nen@kiem-thu.local', password: 'mat-khau-thu-nghiem-1' } }),
+    ).rejects.toThrow()
+
+    const admin = await payload.find({ collection: 'users', where: { email: { equals: 'nen@kiem-thu.local' } } })
+    await expect(unlockAs({ ...admin.docs[0], collection: 'users' }, 'nen@kiem-thu.local')).resolves.toBe(true)
+    await expect(
+      payload.login({ collection: 'users', data: { email: 'nen@kiem-thu.local', password: 'mat-khau-thu-nghiem-1' } }),
+    ).resolves.toBeTruthy()
+  })
+})
+
 describe('hàm access chạy độc lập', () => {
   const req = (user: unknown) => ({ req: { user } }) as never
   test('isAdmin chỉ nhận vai trò admin', () => {

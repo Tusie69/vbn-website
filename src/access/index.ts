@@ -21,6 +21,7 @@ export const isEditorOrAdmin = ({ req }: AccessArgs): boolean => {
 
 /**
  * Nhân sự đọc được mọi bản ghi, kể cả bản nháp; khách chỉ đọc được bản đã công bố.
+ * Chỉ gắn vào collection bật `versions: { drafts: true }`, vì điều kiện lọc dùng cột `_status`; thiếu thì truy vấn của khách báo lỗi thay vì từ chối gọn.
  * Trả điều kiện lọc thay vì false để trang công khai vẫn đọc được bài đã đăng.
  */
 export const publishedOnly = ({ req }: AccessArgs): Where | boolean => {

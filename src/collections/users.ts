@@ -15,6 +15,8 @@ export const Users: CollectionConfig = {
     read: adminOrSelf,
     update: adminOrSelf,
     delete: isAdmin,
+    // Mặc định ai đăng nhập cũng mở khóa được, tức là biên tập viên xóa được giới hạn đăng nhập sai của quản trị viên.
+    unlock: isAdmin,
   },
   hooks: {
     beforeValidate: [
