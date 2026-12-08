@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { getPayload, type CollectionConfig, type Payload } from 'payload'
 import { createPayloadConfig } from '../../../src/payload-config-factory'
-import { collections } from '../../../src/collections'
+import { collections, globals } from '../../../src/collections'
 import { getTestDatabaseUri } from './env'
-import { testNotes, testPages } from './test-collections'
+import { testArticles, testContacts, testNotes, testPages, testSettings } from './test-collections'
 
 type AnyDoc = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -13,10 +13,14 @@ type AnyDoc = Record<string, any> // eslint-disable-line @typescript-eslint/no-e
  * Payload với create/update gõ lỏng: collection chỉ dành cho test không có trong payload-types.ts,
  * nên kiểu sinh tự động của Payload không áp dụng được ở đây.
  */
-export type TestPayload = Omit<Payload, 'create' | 'update' | 'findByID'> & {
-  create(args: { collection: string; data: AnyDoc; file?: unknown; draft?: boolean; locale?: string }): Promise<AnyDoc>
-  findByID(args: { collection: string; id: number | string; locale?: string }): Promise<AnyDoc>
-  update(args: { collection: string; id: number | string; data: AnyDoc; locale?: string }): Promise<AnyDoc>
+export type TestPayload = Omit<Payload, 'create' | 'update' | 'findByID' | 'find' | 'delete' | 'updateGlobal' | 'findGlobal'> & {
+  find(args: { collection: string; where?: AnyDoc; draft?: boolean; user?: unknown; overrideAccess?: boolean }): Promise<{ docs: AnyDoc[] }>
+  delete(args: { collection: string; id: number | string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
+  findGlobal(args: { slug: string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
+  updateGlobal(args: { slug: string; data: AnyDoc; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
+  create(args: { collection: string; data: AnyDoc; file?: unknown; draft?: boolean; locale?: string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
+  findByID(args: { collection: string; id: number | string; locale?: string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
+  update(args: { collection: string; id: number | string; data: AnyDoc; locale?: string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
 }
 
 let instance: TestPayload | undefined
@@ -40,7 +44,8 @@ export async function getTestPayload(): Promise<TestPayload> {
   uploadDir = mkdtempSync(join(tmpdir(), 'vbn-test-media-'))
   const config = createPayloadConfig({
     databaseUri: getTestDatabaseUri(),
-    collections: [...withTempUploadDir(collections, uploadDir), testPages, testNotes],
+    collections: [...withTempUploadDir(collections, uploadDir), testPages, testNotes, testArticles, testContacts],
+    globals: [...globals, testSettings],
     pushSchema: true,
     autoGenerateTypes: false,
   })

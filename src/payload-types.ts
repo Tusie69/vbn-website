@@ -118,11 +118,17 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * Tài khoản đăng nhập trang quản trị. Chỉ quản trị viên tạo và phân quyền được.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
+  /**
+   * Biên tập viên chỉ đăng và sửa nội dung. Quản trị viên còn đổi được cấu hình và tài khoản.
+   */
+  role: 'editor' | 'admin';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -308,6 +314,7 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { APIError, type CollectionBeforeValidateHook, type CollectionConfig, type ImageSize } from 'payload'
 import sharp from 'sharp'
+import { isEditorOrAdmin } from '../access'
 
 export const MEDIA_KINDS = ['featured', 'cover', 'portrait'] as const
 type MediaKind = (typeof MEDIA_KINDS)[number]
@@ -50,7 +51,7 @@ export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Ảnh', plural: 'Thư viện ảnh' },
   admin: { useAsTitle: 'alt', description: 'Chỉ cần tải ảnh gốc lên; hệ thống tự chuyển sang WebP và cắt các cỡ cần dùng.' },
-  access: { read: () => true },
+  access: { read: () => true, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   hooks: { beforeValidate: [checkMinimumWidth] },
   upload: {
     staticDir: path.resolve(process.cwd(), 'media'),
