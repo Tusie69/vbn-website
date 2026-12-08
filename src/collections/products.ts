@@ -3,9 +3,7 @@ import { isEditorOrAdmin, publishedOnly } from '../access'
 import { externalUrlField } from '../fields/external-url'
 import { seoField } from '../fields/seo'
 import { revalidateFor } from '../hooks/revalidate'
-
-/** Trang Sản phẩm theo bảng đường dẫn mục 4 đặc tả. */
-export const PRODUCTS_PATH = '/san-pham'
+import { PRODUCTS_PATH } from '../lib/routes'
 
 /** Ba nhóm sản phẩm theo mục 5.4 đặc tả; trang Sản phẩm là ba hàng thẻ, mỗi nhóm một hàng. */
 export const PRODUCT_GROUPS = [

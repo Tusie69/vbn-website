@@ -3,9 +3,7 @@ import { isEditorOrAdmin, publishedOnly } from '../access'
 import { externalUrlField } from '../fields/external-url'
 import { seoField } from '../fields/seo'
 import { revalidateFor } from '../hooks/revalidate'
-
-/** Trang Đối tác theo bảng đường dẫn mục 4 đặc tả. */
-export const PARTNERS_PATH = '/gioi-thieu/doi-tac'
+import { PARTNERS_PATH } from '../lib/routes'
 
 export const PARTNER_GROUPS = [
   { label: 'Trường đại học', value: 'truong-dai-hoc' },

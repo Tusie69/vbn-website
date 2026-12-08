@@ -3,9 +3,7 @@ import { isEditorOrAdmin, publishedOnly } from '../access'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
-
-/** Trang Hội đồng khoa học theo bảng đường dẫn mục 4 đặc tả. Trang một thành viên nằm dưới đường dẫn này. */
-export const MEMBERS_PATH = '/gioi-thieu/hoi-dong-khoa-hoc'
+import { MEMBERS_PATH, memberPath } from '../lib/routes'
 
 export const Members: CollectionConfig = {
   slug: 'members',
@@ -19,7 +17,7 @@ export const Members: CollectionConfig = {
     afterChange: [
       revalidateFor((doc) => {
         const { slug } = doc as { slug?: string }
-        return [slug && `${MEMBERS_PATH}/${slug}`, MEMBERS_PATH].filter((p): p is string => Boolean(p))
+        return [slug && memberPath(slug), MEMBERS_PATH].filter((p): p is string => Boolean(p))
       }),
     ],
   },

@@ -3,7 +3,7 @@ import { isEditorOrAdmin, publishedOnly } from '../access'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
-import { JOURNAL_PATH } from './journal-issues'
+import { JOURNAL_PATH, journalArticlePath, journalIssuePath } from '../lib/routes'
 
 type ArticleData = { pageStart?: number | null }
 
@@ -35,8 +35,8 @@ export async function journalArticlePaths(doc: unknown, req: PayloadRequest): Pr
   const { slug, issue } = (doc ?? {}) as { slug?: string; issue?: IssueRef }
   const issueSlug = await issueSlugOf(issue, req)
   return [
-    issueSlug && slug && `${JOURNAL_PATH}/${issueSlug}/${slug}`,
-    issueSlug && `${JOURNAL_PATH}/${issueSlug}`,
+    issueSlug && slug && journalArticlePath(issueSlug, slug),
+    issueSlug && journalIssuePath(issueSlug),
     JOURNAL_PATH,
   ].filter((p): p is string => Boolean(p))
 }

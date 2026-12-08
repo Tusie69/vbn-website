@@ -4,9 +4,7 @@ import { externalUrlField } from '../fields/external-url'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
-
-/** Trang danh sách sách, kỷ yếu và báo cáo theo bảng đường dẫn mục 4 đặc tả. */
-export const PUBLICATIONS_PATH = '/an-pham/sach-ky-yeu'
+import { PUBLICATIONS_PATH } from '../lib/routes'
 
 export const PUBLICATION_TYPES = [
   { label: 'Sách', value: 'sach' },

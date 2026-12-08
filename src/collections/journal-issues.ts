@@ -3,9 +3,7 @@ import { isEditorOrAdmin, publishedOnly } from '../access'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
-
-/** Đường dẫn trang danh sách Tập san theo bảng đường dẫn mục 4 đặc tả. Trang một số nằm dưới đường dẫn này. */
-export const JOURNAL_PATH = '/an-pham/tap-san'
+import { JOURNAL_PATH, journalIssuePath } from '../lib/routes'
 
 /** ISSN in trên bìa có dạng bốn số, gạch ngang, ba số và một ký tự kiểm tra (số hoặc X). */
 const ISSN_PATTERN = /^\d{4}-\d{3}[\dX]$/
@@ -23,7 +21,7 @@ export const JournalIssues: CollectionConfig = {
     afterChange: [
       revalidateFor((doc) => {
         const { slug } = doc as { slug?: string }
-        return [slug && `${JOURNAL_PATH}/${slug}`, JOURNAL_PATH].filter((p): p is string => Boolean(p))
+        return [slug && journalIssuePath(slug), JOURNAL_PATH].filter((p): p is string => Boolean(p))
       }),
     ],
   },
