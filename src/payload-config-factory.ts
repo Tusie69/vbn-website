@@ -25,7 +25,15 @@ type Options = {
 /** Một nơi duy nhất dựng cấu hình Payload; test integration dùng cùng hàm này với database riêng. */
 export function createPayloadConfig({ databaseUri, collections = defaultCollections, pushSchema, autoGenerateTypes = true }: Options) {
   return buildConfig({
-    admin: { user: 'users' },
+    admin: {
+      user: 'users',
+      // Thư mục Next giữ tên /admin cố định, còn đường dẫn admin thật bí mật nằm trong env,
+      // nên Payload không tự suy ra được vị trí import map và phải chỉ rõ.
+      importMap: {
+        baseDir: path.resolve(process.cwd(), 'src'),
+        importMapFile: path.resolve(process.cwd(), 'src/app/(payload)/admin/importMap.js'),
+      },
+    },
     routes: { admin: getAdminRoute() },
     collections,
     editor: lexicalEditor(),
