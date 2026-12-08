@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: vbn
+      POSTGRES_USER: ${POSTGRES_USER:-vbn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?đặt POSTGRES_PASSWORD trong .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - vbn-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  vbn-postgres-data:
