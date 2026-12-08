@@ -1,0 +1,55 @@
+{
+  "site": {
+    "name": "Viện Nghiên cứu Ứng dụng Ngôn ngữ Bác Nhã",
+    "shortName": "Viện Bác Nhã"
+  },
+  "skip": {
+    "toContent": "Bỏ qua menu, tới nội dung chính"
+  },
+  "nav": {
+    "label": "Menu chính",
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu",
+    "openSubmenu": "Mở menu con",
+    "closeSubmenu": "Đóng menu con",
+    "search": "Tìm kiếm",
+    "logoAlt": "Logo Viện Nghiên cứu Ứng dụng Ngôn ngữ Bác Nhã",
+    "home": "Trang chủ",
+    "about": "Giới thiệu",
+    "vision": "Tầm nhìn và sứ mệnh",
+    "history": "Lịch sử",
+    "members": "Hội đồng khoa học",
+    "partners": "Đối tác",
+    "achievements": "Thành tựu",
+    "publications": "Ấn phẩm",
+    "journal": "Tập san",
+    "books": "Sách và kỷ yếu",
+    "submissions": "Gửi bài",
+    "products": "Sản phẩm",
+    "news": "Tin tức & Sự kiện",
+    "newsCategories": {
+      "tin-tuc-chung": "Tin tức chung",
+      "su-kien-vbn": "Sự kiện của Viện",
+      "cong-dong-hoc-thuat": "Cộng đồng học thuật"
+    },
+    "gallery": "Thư viện",
+    "contact": "Liên hệ",
+    "faq": "Câu hỏi thường gặp",
+    "thankYou": "Cảm ơn",
+    "dataPolicy": "Chính sách dữ liệu"
+  },
+  "breadcrumb": {
+    "label": "Đường dẫn trang"
+  },
+  "footer": {
+    "quickLinks": "Liên kết nhanh",
+    "contactHeading": "Liên hệ",
+    "socialHeading": "Mạng xã hội",
+    "address": "Địa chỉ",
+    "email": "Email",
+    "phone": "Điện thoại",
+    "openingHours": "Giờ làm việc",
+    "socialLinkLabel": "Trang {platform} của Viện",
+    "copyrightFallback": "© {year} {site}. Mọi quyền được bảo lưu."
+  }
+}

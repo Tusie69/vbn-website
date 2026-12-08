@@ -1,2 +1,515 @@
 @import 'tailwindcss';
 @import './tokens.css';
+
+/*
+ * Roboto tự chứa. Tệp woff2 trong `public/fonts/` lấy từ gói npm `@fontsource-variable/roboto` 5.3.1,
+ * tệp `files/roboto-vietnamese-wght-normal.woff2` (subset tiếng Việt, font biến thiên 100–900, 14 KB),
+ * giấy phép SIL Open Font License 1.1 kèm trong `public/fonts/roboto-LICENSE.txt`.
+ *
+ * Không gọi Google Fonts: đặc tả mục 7 yêu cầu không để dữ liệu người xem ra nhà thứ ba. Một tệp biến
+ * thiên lo đủ cả ba độ đậm 400, 600 và 700 của thang chữ, nên chỉ cần preload đúng một tệp.
+ */
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/roboto-vietnamese-variable.woff2') format('woff2');
+}
+
+:root {
+  /* Logo cao 48px cộng khoảng đệm 12px hai phía: header cao đúng 72px, và main đẩy xuống đúng số đó. */
+  --vbn-header-height: 72px;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    /* Header cố định che phần trên khung nhìn, nên neo trong trang phải dừng dưới nó. */
+    scroll-padding-top: calc(var(--vbn-header-height) + var(--spacing-xs));
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--vbn-header-height);
+    font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--vbn-text);
+    background-color: var(--vbn-bg);
+  }
+
+  main {
+    flex: 1 1 auto;
+  }
+
+  main:focus {
+    /* Liên kết bỏ qua menu đưa tiêu điểm vào main; không vẽ viền quanh cả trang. */
+    outline: none;
+  }
+
+  /* Duyệt bằng bàn phím phải thấy mình đang ở đâu (đặc tả mục 7). */
+  :focus-visible {
+    outline: 2px solid var(--vbn-primary);
+    outline-offset: 2px;
+  }
+
+  img {
+    max-width: 100%;
+  }
+}
+
+/* Khung nội dung: rộng tối đa 1200px, lề 24px máy tính và 16px điện thoại. */
+.vbn-container {
+  width: 100%;
+  max-width: calc(var(--layout-container) + 2 * var(--layout-margin));
+  margin-inline: auto;
+  padding-inline: var(--layout-margin);
+}
+
+/* ---------- Liên kết bỏ qua menu ---------- */
+
+.vbn-skip-link {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.vbn-skip-link:focus {
+  position: fixed;
+  top: var(--spacing-xs);
+  left: var(--spacing-xs);
+  z-index: 60;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  clip-path: none;
+  padding-inline: var(--spacing-sm);
+  background-color: var(--vbn-primary);
+  /* Chữ trắng trên nền màu chính: #FFFFFF trên #135DA3 đạt 4.94:1. */
+  color: var(--vbn-bg);
+  text-decoration: underline;
+}
+
+/* ---------- Header ---------- */
+
+.vbn-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  height: var(--vbn-header-height);
+  background-color: var(--vbn-bg);
+  border-bottom: 1px solid var(--vbn-border);
+  box-shadow: none;
+  transition: box-shadow 150ms ease;
+}
+
+/* Đổ bóng nhẹ chỉ khi đã cuộn, theo mục 3. */
+.vbn-header[data-scrolled='true'] {
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--vbn-text) 12%, transparent);
+}
+
+.vbn-header-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: 100%;
+}
+
+.vbn-logo-link {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  text-decoration: none;
+  color: var(--vbn-primary-dark);
+}
+
+.vbn-logo-mark {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  width: auto;
+  font-size: var(--text-card-title);
+  font-weight: var(--text-card-title--font-weight);
+  white-space: nowrap;
+}
+
+.vbn-icon-button {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Vùng bấm tối thiểu 44x44px (đặc tả mục 7). */
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vbn-primary-dark);
+  cursor: pointer;
+}
+
+/* ---------- Menu chính ---------- */
+
+.vbn-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.vbn-nav-list {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vbn-nav-item {
+  position: relative;
+}
+
+.vbn-nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: var(--spacing-xs);
+  /* Khoảng đệm dưới nhường 2px cho gạch chân của mục đang xem, để đánh dấu không làm xô lệch. */
+  padding-bottom: 2px;
+  color: var(--vbn-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.vbn-nav-link:hover,
+.vbn-nav-link:focus-visible {
+  color: var(--vbn-primary);
+}
+
+/* Mục đang xem gạch chân màu chính (mục 3). */
+.vbn-nav-link[aria-current='page'] {
+  color: var(--vbn-primary);
+  font-weight: 600;
+  padding-bottom: 0;
+  border-bottom: 2px solid var(--vbn-primary);
+}
+
+.vbn-submenu-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--vbn-text);
+  cursor: pointer;
+}
+
+.vbn-submenu {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vbn-submenu[data-open='true'] {
+  display: block;
+}
+
+.vbn-submenu-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: var(--spacing-sm);
+  color: var(--vbn-text);
+  text-decoration: none;
+}
+
+.vbn-submenu-link:hover,
+.vbn-submenu-link:focus-visible {
+  color: var(--vbn-primary);
+  background-color: var(--vbn-bg-alt);
+}
+
+/* Menu đã mở là mục đang xem thì cũng tô màu chính. Liên kết trên nền bg-alt dùng primary chứ không
+   dùng --vbn-link: #1E73BE trên #F1F1F1 chỉ đạt 4.37:1, dưới mức 4.5:1 của đặc tả. */
+.vbn-submenu-link[aria-current='page'] {
+  color: var(--vbn-primary);
+  font-weight: 600;
+}
+
+/* Dưới 992px: bảy mục gập vào ba gạch, mở ra thành tấm đổ xuống dưới header. */
+@media (max-width: 991px) {
+  .vbn-nav {
+    flex: 0 0 auto;
+  }
+
+  .vbn-nav-list[data-open='true'] {
+    display: block;
+    position: fixed;
+    top: var(--vbn-header-height);
+    left: 0;
+    right: 0;
+    max-height: calc(100dvh - var(--vbn-header-height));
+    overflow-y: auto;
+    padding-bottom: var(--spacing-sm);
+    background-color: var(--vbn-bg);
+    border-bottom: 1px solid var(--vbn-border);
+    box-shadow: 0 8px 16px color-mix(in srgb, var(--vbn-text) 12%, transparent);
+  }
+
+  .vbn-nav-item {
+    border-bottom: 1px solid var(--vbn-border);
+  }
+
+  .vbn-nav-link {
+    /* Chừa chỗ cho nút mở mục con nằm bên phải cùng dòng. */
+    padding-inline: var(--layout-margin) 56px;
+  }
+
+  .vbn-submenu {
+    background-color: var(--vbn-bg-alt);
+  }
+
+  .vbn-submenu-link {
+    padding-inline: calc(var(--layout-margin) + var(--spacing-sm)) var(--layout-margin);
+  }
+}
+
+/* Từ 992px: bảy mục nằm ngang, đặt giữa; mục con là tấm nổi dưới mục cha. */
+@media (min-width: 992px) {
+  .vbn-nav-list {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .vbn-submenu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 240px;
+    padding-block: var(--spacing-xs);
+    background-color: var(--vbn-bg);
+    border: 1px solid var(--vbn-border);
+    box-shadow: 0 8px 16px color-mix(in srgb, var(--vbn-text) 12%, transparent);
+  }
+
+  /* Mục con của mục cuối mở sang bên trái để không tràn ra khỏi khung nhìn. */
+  .vbn-nav-item:last-child .vbn-submenu {
+    left: auto;
+    right: 0;
+  }
+}
+
+@media (min-width: 992px) {
+  /* Từ 992px bảy mục đã hiện hết, không cần ba gạch nữa. */
+  .vbn-hamburger {
+    display: none;
+  }
+}
+
+/* Máy tính màn hình cảm ứng: nút mở mục con vẫn còn, nên phải chừa chỗ cho nó. */
+@media (min-width: 992px) and (hover: none) {
+  .vbn-nav-item:has(.vbn-submenu) > .vbn-nav-link {
+    padding-inline-end: 44px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .vbn-nav-list {
+    gap: var(--spacing-xs);
+  }
+
+  .vbn-nav-link {
+    padding-inline: var(--spacing-sm);
+  }
+}
+
+/*
+ * Di chuột qua chỉ mở mục con ở nơi thật có chuột và có chỗ cho tấm nổi. Trên thiết bị cảm ứng và
+ * dưới 992px, mục con chỉ mở bằng cách bấm nút (đặc tả mục 3 và mục 7: mọi thứ dựa vào di chuột qua
+ * đều phải có cách bấm tương đương). `:focus-within` là cách bàn phím mở mục con trên máy tính.
+ */
+@media (min-width: 992px) and (hover: hover) {
+  /* Có chuột thì không cần nút mở mục con; không có chuột (máy tính cảm ứng) thì nút vẫn còn. */
+  .vbn-submenu-toggle {
+    display: none;
+  }
+
+  .vbn-nav-item:hover > .vbn-submenu,
+  .vbn-nav-item:focus-within > .vbn-submenu {
+    display: block;
+  }
+}
+
+/* ---------- Ảnh bìa trang ---------- */
+
+/* Cao 180px trên điện thoại, 280px từ 768px lên (mục 3). */
+.vbn-page-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 180px;
+  overflow: hidden;
+  background-color: var(--vbn-primary-dark);
+}
+
+@media (min-width: 768px) {
+  .vbn-page-hero {
+    height: 280px;
+  }
+}
+
+.vbn-page-hero-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Lớp tối phủ ảnh để chữ trắng luôn đọc được dù ảnh sáng tới đâu. */
+.vbn-page-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: color-mix(in srgb, var(--vbn-text) 55%, transparent);
+}
+
+.vbn-page-hero-title {
+  position: relative;
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-page-title);
+  line-height: var(--text-page-title--line-height);
+  font-weight: var(--text-page-title--font-weight);
+  color: var(--vbn-bg);
+}
+
+/* ---------- Breadcrumb ---------- */
+
+.vbn-breadcrumb {
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  padding-block: var(--spacing-sm);
+  color: var(--vbn-text-muted);
+}
+
+.vbn-breadcrumb-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vbn-breadcrumb-list a {
+  color: var(--vbn-primary);
+}
+
+.vbn-breadcrumb-separator {
+  color: var(--vbn-text-muted);
+}
+
+/* ---------- Footer ---------- */
+
+.vbn-footer {
+  /* Nền #0F467A, chữ trắng (mục 3). Trắng trên nền này đạt 8.6:1. */
+  background-color: var(--vbn-primary-dark);
+  color: var(--vbn-bg);
+  padding-block: var(--layout-section-gap) var(--spacing-md);
+}
+
+.vbn-footer a {
+  color: var(--vbn-bg);
+}
+
+.vbn-footer :focus-visible {
+  outline-color: var(--vbn-bg);
+}
+
+.vbn-footer-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-lg);
+}
+
+@media (min-width: 768px) {
+  .vbn-footer-columns {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--layout-gutter);
+  }
+}
+
+.vbn-footer-heading {
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--text-card-title);
+  line-height: var(--text-card-title--line-height);
+  font-weight: var(--text-card-title--font-weight);
+}
+
+.vbn-footer-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vbn-footer-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  text-decoration: none;
+}
+
+.vbn-footer-link:hover,
+.vbn-footer-link:focus-visible {
+  text-decoration: underline;
+}
+
+.vbn-footer-text {
+  margin: 0 0 var(--spacing-xs);
+  white-space: pre-line;
+}
+
+.vbn-footer-tagline {
+  margin: var(--spacing-sm) 0 0;
+}
+
+.vbn-footer-bottom {
+  margin-top: var(--spacing-xl);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid color-mix(in srgb, var(--vbn-bg) 25%, transparent);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+}
+
+.vbn-footer-copyright {
+  margin: 0;
+}
