@@ -65,6 +65,7 @@ export const Media: CollectionConfig = {
       type: 'text',
       label: 'Chữ thay thế',
       required: true,
+      localized: true,
       admin: { description: 'Mô tả ngắn nội dung ảnh cho người khiếm thị và công cụ tìm kiếm. Bắt buộc.' },
       validate: (value: unknown) =>
         typeof value === 'string' && value.trim() !== '' ? true : 'Vui lòng nhập chữ thay thế cho ảnh.',

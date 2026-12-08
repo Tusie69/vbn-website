@@ -68,18 +68,37 @@ const prepareSlug: FieldHook = async ({ value, data, originalDoc, collection, re
   return candidate
 }
 
+const lockFlag: FieldHook = async ({ originalDoc, data, collection, req }) => {
+  if (!collection) return false
+  const doc = originalDoc ?? data
+  return hasBeenPublished({ collection: collection.slug as CollectionSlug, id: doc?.id, doc, req })
+}
+
+/** Trả về hai ô: `slug` và cờ `slugLocked` (chỉ để trang quản trị hiện trạng thái khóa, không lưu vào database). */
 export function slugField(): Field {
   return {
-    name: 'slug',
-    type: 'text',
-    label: 'Đường dẫn',
-    unique: true,
-    index: true,
-    admin: {
-      position: 'sidebar',
-      description:
-        'Tự sinh từ tiêu đề nếu để trống. Sau lần công bố đầu tiên, đường dẫn bị khóa để không làm hỏng liên kết đã chia sẻ.',
-    },
-    hooks: { beforeValidate: [prepareSlug] },
+    type: 'row',
+    fields: [
+      {
+        name: 'slug',
+        type: 'text',
+        label: 'Đường dẫn',
+        unique: true,
+        index: true,
+        admin: {
+          description:
+            'Tự sinh từ tiêu đề nếu để trống. Sau lần công bố đầu tiên, đường dẫn bị khóa để không làm hỏng liên kết đã chia sẻ.',
+          components: { Field: '/components/admin/slug-field#SlugField' },
+        },
+        hooks: { beforeValidate: [prepareSlug] },
+      },
+      {
+        name: 'slugLocked',
+        type: 'checkbox',
+        virtual: true,
+        admin: { hidden: true },
+        hooks: { afterRead: [lockFlag] },
+      },
+    ],
   }
 }

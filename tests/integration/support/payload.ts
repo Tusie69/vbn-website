@@ -13,9 +13,10 @@ type AnyDoc = Record<string, any> // eslint-disable-line @typescript-eslint/no-e
  * Payload với create/update gõ lỏng: collection chỉ dành cho test không có trong payload-types.ts,
  * nên kiểu sinh tự động của Payload không áp dụng được ở đây.
  */
-export type TestPayload = Omit<Payload, 'create' | 'update'> & {
-  create(args: { collection: string; data: AnyDoc; file?: unknown; draft?: boolean }): Promise<AnyDoc>
-  update(args: { collection: string; id: number | string; data: AnyDoc }): Promise<AnyDoc>
+export type TestPayload = Omit<Payload, 'create' | 'update' | 'findByID'> & {
+  create(args: { collection: string; data: AnyDoc; file?: unknown; draft?: boolean; locale?: string }): Promise<AnyDoc>
+  findByID(args: { collection: string; id: number | string; locale?: string }): Promise<AnyDoc>
+  update(args: { collection: string; id: number | string; data: AnyDoc; locale?: string }): Promise<AnyDoc>
 }
 
 let instance: TestPayload | undefined

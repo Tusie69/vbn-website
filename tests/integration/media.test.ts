@@ -38,6 +38,15 @@ describe('collection media', () => {
     await expect(upload(2400, 1800, { kind: 'featured', alt: '   ' })).rejects.toThrow()
   })
 
+  test('alt được lưu riêng cho từng ngôn ngữ', async () => {
+    const doc = await upload(600, 600, { kind: 'portrait', alt: 'Chân dung viện trưởng' })
+    await payload.update({ collection: 'media', id: doc.id, data: { alt: '院長肖像' }, locale: 'zh' })
+    expect((await payload.findByID({ collection: 'media', id: doc.id, locale: 'vi' })).alt).toBe('Chân dung viện trưởng')
+    expect((await payload.findByID({ collection: 'media', id: doc.id, locale: 'zh' })).alt).toBe('院長肖像')
+    const { rows } = await payload.db.pool.query('SELECT _locale AS locale, alt FROM media_locales ORDER BY _locale')
+    expect(rows.map((r: { locale: string }) => r.locale)).toEqual(['vi', 'zh'])
+  })
+
   test('ảnh chân dung nhỏ hơn 600px bị từ chối kèm thông báo tiếng Việt', async () => {
     await expect(upload(400, 400, { kind: 'portrait', alt: 'Chân dung' })).rejects.toThrow(/600px/)
     await expect(upload(400, 400, { kind: 'portrait', alt: 'Chân dung' })).rejects.toThrow(/Ảnh chân dung/)

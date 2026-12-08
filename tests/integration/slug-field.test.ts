@@ -109,6 +109,22 @@ describe('slugField', () => {
     expect(note.slug).toBe('gioi-thieu')
   })
 
+  test('cờ slugLocked báo trạng thái khóa cho trang quản trị và không lưu vào database', async () => {
+    const draft = await create('Chưa công bố', { _status: 'draft' })
+    expect((await payload.findByID({ collection: 'kiem-thu-trang', id: draft.id })).slugLocked).toBe(false)
+
+    const published = await create('Đã công bố', { _status: 'published' })
+    expect((await payload.findByID({ collection: 'kiem-thu-trang', id: published.id })).slugLocked).toBe(true)
+
+    await payload.update({ collection: 'kiem-thu-trang', id: published.id, data: { _status: 'draft' } })
+    expect((await payload.findByID({ collection: 'kiem-thu-trang', id: published.id })).slugLocked).toBe(true)
+
+    const { rows } = await payload.db.pool.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_name = 'kiem_thu_trang' AND column_name = 'slug_locked'",
+    )
+    expect(rows).toHaveLength(0)
+  })
+
   test('slug được ghi thật vào Postgres', async () => {
     const doc = await create('Ghi thật')
     const { rows } = await payload.db.pool.query('SELECT slug FROM kiem_thu_trang WHERE id = $1', [doc.id])
