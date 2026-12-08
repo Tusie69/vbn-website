@@ -133,9 +133,13 @@ describe('collection pages', () => {
     expect(doc.content ?? []).toEqual([])
   })
 
-  test('công bố một trang gọi revalidate đúng đường dẫn trang', async () => {
+  test('trang tĩnh chưa làm mới trang nào, vì đường dẫn công khai do Task 11 chốt', async () => {
+    // Năm trang tĩnh của đặc tả nằm ở các đường dẫn lồng nhau (/gioi-thieu/..., /an-pham/gui-bai,
+    // /lien-he/...), nên `/<slug>` sai với cả năm. Làm mới sai đường dẫn tệ hơn không làm mới:
+    // trang thật vẫn trả bản cũ mà không ai thấy gì bất thường.
     await createPage({ title: 'Thư ngỏ kiểm thử', _status: 'published' })
-    expect(requested).toEqual(['/thu-ngo-kiem-thu'])
+    expect(requested).toEqual([])
+    expect(configOf('pages').hooks.afterChange ?? []).toEqual([])
   })
 
   test('khách chỉ đọc được trang đã công bố, chỉ biên tập viên tạo được', async () => {

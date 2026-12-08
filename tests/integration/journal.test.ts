@@ -1,6 +1,7 @@
 import type { SanitizedCollectionConfig } from 'payload'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { setRevalidator } from '../../src/hooks/revalidate'
+import { journalArticlePaths } from '../../src/collections/journal-articles'
 import { shape, shapesOf } from './support/field-shape'
 import { pdfFile, pngFile } from './support/files'
 import { closeTestPayload, getTestPayload, resetTestData, type TestPayload } from './support/payload'
@@ -165,7 +166,8 @@ describe('collection journal-issues', () => {
 
   test('công bố một số gọi revalidate đúng đường dẫn số và trang danh sách', async () => {
     await createIssue({ number: 10, year: 2027, _status: 'published' })
-    expect([...requested].sort()).toEqual(['/tap-san', '/tap-san/so-10-2027'])
+    // Bảng đường dẫn mục 4: danh sách số ở /an-pham/tap-san, một số ở /an-pham/tap-san/<slug>.
+    expect([...requested].sort()).toEqual(['/an-pham/tap-san', '/an-pham/tap-san/so-10-2027'])
   })
 
   test('khách chỉ đọc được số đã công bố, chỉ biên tập viên tạo được', async () => {
@@ -309,7 +311,42 @@ describe('collection journal-articles', () => {
     const issue = await createIssue({ number: 21, year: 2027 })
     requested.length = 0
     await createArticle({ title: 'Bài công bố', issue: issue.id, _status: 'published' })
-    expect([...requested].sort()).toEqual(['/tap-san', '/tap-san/bai/bai-cong-bo', '/tap-san/so-21-2027'])
+    // Bảng đường dẫn mục 4: trang bài nằm dưới đường dẫn của số, không phải một nhánh /bai riêng.
+    expect([...requested].sort()).toEqual([
+      '/an-pham/tap-san',
+      '/an-pham/tap-san/so-21-2027',
+      '/an-pham/tap-san/so-21-2027/bai-cong-bo',
+    ])
+  })
+
+  test('lưu bài ở độ sâu 0, khi ô số chỉ là id, vẫn làm mới đúng ba đường dẫn', async () => {
+    const issue = await createIssue({ number: 22, year: 2027 })
+    requested.length = 0
+    await payload.create({
+      collection: 'journal-articles',
+      depth: 0,
+      data: {
+        title: 'Bài lưu nông',
+        issue: issue.id,
+        abstract: 'Tóm tắt kiểm thử.',
+        authors: [{ displayName: 'TS. Người Kiểm Thử' }],
+        _status: 'published',
+      },
+    })
+    expect([...requested].sort()).toEqual([
+      '/an-pham/tap-san',
+      '/an-pham/tap-san/so-22-2027',
+      '/an-pham/tap-san/so-22-2027/bai-luu-nong',
+    ])
+  })
+
+  test('không tra được số thì chỉ làm mới trang danh sách, không báo lỗi', async () => {
+    const req = { payload } as unknown as Parameters<typeof journalArticlePaths>[1]
+    expect(await journalArticlePaths({ slug: 'bai-khong-so' }, req)).toEqual(['/an-pham/tap-san'])
+    expect(await journalArticlePaths({ slug: 'bai-khong-so', issue: null }, req)).toEqual(['/an-pham/tap-san'])
+    expect(await journalArticlePaths({ slug: 'bai-khong-so', issue: 999_999 }, req)).toEqual(['/an-pham/tap-san'])
+    expect(await journalArticlePaths({ issue: { slug: 'so-1-2026' } }, req)).toEqual(['/an-pham/tap-san/so-1-2026', '/an-pham/tap-san'])
+    expect(await journalArticlePaths(undefined, req)).toEqual(['/an-pham/tap-san'])
   })
 
   test('khách chỉ đọc được bài đã công bố, chỉ biên tập viên tạo được', async () => {

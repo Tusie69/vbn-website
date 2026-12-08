@@ -37,6 +37,10 @@ const optionsOf = (collection: string, name: string) =>
 const createMember = (data: Record<string, unknown> = {}) =>
   payload.create({ collection: 'members', data: { title: 'TS. Thành Viên Kiểm Thử', ...data } })
 
+const WEBSITE = 'https://vi-du-kiem-thu.local'
+const createProduct = (data: Record<string, unknown> = {}) =>
+  payload.create({ collection: 'products', data: { title: 'Sản phẩm kiểm thử', group: 'dao-tao', website: WEBSITE, ...data } })
+
 describe('collection members', () => {
   test('thành viên có đúng các ô mục 6, đúng kiểu, localized và bắt buộc, không có ô nào ngoài danh sách', () => {
     // Mục 6: học hàm và tên, ảnh, chức vụ trong Hội đồng, đơn vị công tác, tiểu sử, danh sách công trình, thứ tự hiển thị.
@@ -150,7 +154,8 @@ describe('collection members', () => {
 
   test('công bố một thành viên gọi revalidate đường dẫn thành viên và trang Hội đồng', async () => {
     await createMember({ title: 'TS. Công Bố', _status: 'published' })
-    expect([...requested].sort()).toEqual(['/hoi-dong', '/hoi-dong/ts-cong-bo'])
+    // Bảng đường dẫn mục 4: Hội đồng khoa học nằm dưới /gioi-thieu.
+    expect([...requested].sort()).toEqual(['/gioi-thieu/hoi-dong-khoa-hoc', '/gioi-thieu/hoi-dong-khoa-hoc/ts-cong-bo'])
   })
 
   test('khách chỉ đọc được thành viên đã công bố, chỉ biên tập viên tạo được', async () => {
@@ -238,12 +243,13 @@ describe('collection publications', () => {
     ).rejects.toThrow()
   })
 
-  test('công bố một ấn phẩm gọi revalidate đường dẫn ấn phẩm và trang danh sách', async () => {
+  test('công bố một ấn phẩm gọi revalidate trang danh sách sách, kỷ yếu và báo cáo', async () => {
     await payload.create({
       collection: 'publications',
       data: { title: 'Kỷ yếu công bố', type: 'ky-yeu', _status: 'published' },
     })
-    expect([...requested].sort()).toEqual(['/an-pham', '/an-pham/ky-yeu-cong-bo'])
+    // Bảng đường dẫn mục 4 chỉ có trang danh sách cho ấn phẩm.
+    expect(requested).toEqual(['/an-pham/sach-ky-yeu'])
   })
 
   test('khách chỉ đọc được ấn phẩm đã công bố, chỉ biên tập viên tạo được', async () => {
@@ -315,7 +321,7 @@ describe('collection partners', () => {
       collection: 'partners',
       data: { title: 'Đối tác công bố', group: 'truong-dai-hoc', _status: 'published' },
     })
-    expect(requested).toEqual(['/doi-tac'])
+    expect(requested).toEqual(['/gioi-thieu/doi-tac'])
   })
 
   test('khách chỉ đọc được đối tác đã công bố, chỉ biên tập viên tạo được', async () => {
@@ -338,7 +344,7 @@ describe('collection products', () => {
   test('sản phẩm có đúng các ô mục 6, đúng kiểu, localized và bắt buộc, không có ô nào ngoài danh sách', () => {
     // Mục 6: nhóm, tên, logo, mô tả, địa chỉ web riêng.
     const spec = {
-      group: shape('text', { localized: true }),
+      group: shape('select', { required: true }),
       title: shape('text', { localized: true, required: true }),
       logo: shape('upload', { relationTo: 'media' }),
       description: shape('textarea', { localized: true }),
@@ -360,34 +366,40 @@ describe('collection products', () => {
     })
   })
 
+  test('products có đúng ba nhóm: đào tạo, xuất bản, hợp tác giáo dục', async () => {
+    const options = optionsOf('products', 'group')
+    expect(options.map((o) => o.value)).toEqual(['dao-tao', 'xuat-ban', 'hop-tac-giao-duc'])
+    expect(options.map((o) => o.label)).toEqual(['Đào tạo', 'Xuất bản', 'Hợp tác giáo dục'])
+    await expect(createProduct({ title: 'Nhóm lạ', group: 'tu-van' })).rejects.toThrow()
+    await expect(payload.create({ collection: 'products', data: { title: 'Thiếu nhóm', website: WEBSITE } })).rejects.toThrow()
+    const ok = await createProduct({ title: 'Nhóm đúng' })
+    expect(ok.group).toBe('dao-tao')
+  })
+
   test('products bắt buộc có địa chỉ web riêng của thương hiệu', async () => {
-    await expect(payload.create({ collection: 'products', data: { title: 'Thiếu địa chỉ web' } })).rejects.toThrow()
-    await expect(
-      payload.create({ collection: 'products', data: { title: 'Địa chỉ web xấu', website: 'khong-phai-url' } }),
-    ).rejects.toThrow()
-    const ok = await payload.create({
-      collection: 'products',
-      data: { title: 'Thương hiệu kiểm thử', website: 'https://vi-du-kiem-thu.local' },
-    })
-    expect(ok.website).toBe('https://vi-du-kiem-thu.local')
+    await expect(payload.create({ collection: 'products', data: { title: 'Thiếu địa chỉ web', group: 'dao-tao' } })).rejects.toThrow()
+    await expect(createProduct({ title: 'Địa chỉ web xấu', website: 'khong-phai-url' })).rejects.toThrow()
+    const ok = await createProduct({ title: 'Thương hiệu kiểm thử' })
+    expect(ok.website).toBe(WEBSITE)
   })
 
   test('công bố một sản phẩm gọi revalidate trang Sản phẩm', async () => {
-    await payload.create({
-      collection: 'products',
-      data: { title: 'Sản phẩm công bố', website: 'https://vi-du-kiem-thu.local', _status: 'published' },
-    })
+    await createProduct({ title: 'Sản phẩm công bố', _status: 'published' })
     expect(requested).toEqual(['/san-pham'])
   })
 
   test('khách chỉ đọc được sản phẩm đã công bố, chỉ biên tập viên tạo được', async () => {
-    const website = 'https://vi-du-kiem-thu.local'
-    await payload.create({ collection: 'products', data: { title: 'Đã đăng', website, _status: 'published' } })
-    await payload.create({ collection: 'products', data: { title: 'Còn nháp', website, _status: 'draft' } })
+    await createProduct({ title: 'Đã đăng', _status: 'published' })
+    await createProduct({ title: 'Còn nháp', _status: 'draft' })
     const { docs } = await payload.find({ collection: 'products', user: undefined, overrideAccess: false })
     expect(docs.map((d) => d.title)).toEqual(['Đã đăng'])
     await expect(
-      payload.create({ collection: 'products', data: { title: 'Của khách', website }, user: undefined, overrideAccess: false }),
+      payload.create({
+        collection: 'products',
+        data: { title: 'Của khách', group: 'dao-tao', website: WEBSITE },
+        user: undefined,
+        overrideAccess: false,
+      }),
     ).rejects.toThrow()
   })
 })

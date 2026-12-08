@@ -1,10 +1,45 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, PayloadRequest } from 'payload'
 import { isEditorOrAdmin, publishedOnly } from '../access'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
+import { JOURNAL_PATH } from './journal-issues'
 
 type ArticleData = { pageStart?: number | null }
+
+type IssueRef = { slug?: unknown } | number | string | null | undefined
+
+/**
+ * Đường dẫn của số mà bài thuộc về. Tùy độ sâu của lệnh ghi, ô `issue` là cả tài liệu hoặc chỉ là id,
+ * nên phải tra thêm khi cần. Tra không được (số đã xóa, không có quyền đọc) thì trả về undefined và
+ * ghi log: làm mới trang là việc phụ, không được làm hỏng việc lưu bài.
+ */
+async function issueSlugOf(issue: IssueRef, req: PayloadRequest): Promise<string | undefined> {
+  if (issue === null || issue === undefined) return undefined
+  if (typeof issue === 'object') return typeof issue.slug === 'string' ? issue.slug : undefined
+  try {
+    const doc = await req.payload.findByID({ collection: 'journal-issues', id: issue, depth: 0, req })
+    return typeof doc?.slug === 'string' ? doc.slug : undefined
+  } catch (error) {
+    req.payload.logger.error({ err: error, issue }, 'Không tra được số của bài Tập san để làm mới trang')
+    return undefined
+  }
+}
+
+/**
+ * Các trang cần làm mới khi một bài được công bố hoặc gỡ xuống: trang bài, trang số chứa nó
+ * (vì trang số liệt kê các bài), và trang danh sách Tập san.
+ * Trang bài nằm dưới đường dẫn của số, nên không biết số thì bỏ hai đường dẫn đầu chứ không đoán.
+ */
+export async function journalArticlePaths(doc: unknown, req: PayloadRequest): Promise<string[]> {
+  const { slug, issue } = (doc ?? {}) as { slug?: string; issue?: IssueRef }
+  const issueSlug = await issueSlugOf(issue, req)
+  return [
+    issueSlug && slug && `${JOURNAL_PATH}/${issueSlug}/${slug}`,
+    issueSlug && `${JOURNAL_PATH}/${issueSlug}`,
+    JOURNAL_PATH,
+  ].filter((p): p is string => Boolean(p))
+}
 
 export const JournalArticles: CollectionConfig = {
   slug: 'journal-articles',
@@ -13,16 +48,7 @@ export const JournalArticles: CollectionConfig = {
   versions: { drafts: true },
   access: { read: publishedOnly, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   hooks: {
-    afterChange: [
-      revalidateFor((doc) => {
-        const { slug, issue } = doc as { slug?: string; issue?: { slug?: string } | number | string | null }
-        // Trang của số liệt kê các bài của nó, nên đăng một bài cũng phải làm mới trang số đó.
-        const issueSlug = issue && typeof issue === 'object' ? issue.slug : undefined
-        return [slug && `/tap-san/bai/${slug}`, issueSlug && `/tap-san/${issueSlug}`, '/tap-san'].filter(
-          (p): p is string => Boolean(p),
-        )
-      }),
-    ],
+    afterChange: [revalidateFor(journalArticlePaths)],
   },
   fields: [
     {

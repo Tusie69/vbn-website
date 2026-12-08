@@ -1,4 +1,11 @@
-import type { CollectionAfterChangeHook } from 'payload'
+import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
+
+/**
+ * Tính danh sách đường dẫn cần làm mới từ một tài liệu.
+ * Nhận thêm `req` và được phép trả về Promise, vì có trang nằm dưới đường dẫn của tài liệu khác
+ * (trang một bài Tập san nằm dưới đường dẫn của số) nên phải tra quan hệ mới biết đường dẫn.
+ */
+export type PathsFor = (doc: unknown, req: PayloadRequest) => string[] | Promise<string[]>
 
 export type Revalidator = (path: string) => void | Promise<void>
 
@@ -24,15 +31,23 @@ export function setRevalidator(next: Revalidator): () => void {
  * Bản nháp chưa từng công bố không làm mới gì. Quyết định theo `_status`, vì `operation` không phân biệt lưu nháp với công bố.
  *
  * Làm mới chỉ là việc phụ: lỗi (ví dụ chạy từ tập lệnh hay tác vụ nền, nơi Next không có ngữ cảnh) được ghi log chứ không làm hỏng việc lưu.
+ * Việc tính đường dẫn cũng được bọc như vậy, vì nó có thể phải tra database.
  * Truyền `context: { disableRevalidate: true }` vào lệnh ghi để bỏ qua hẳn.
  */
-export function revalidateFor(paths: (doc: unknown) => string[]): CollectionAfterChangeHook {
+export function revalidateFor(paths: PathsFor): CollectionAfterChangeHook {
   return async ({ doc, previousDoc, req }) => {
     if (req.context?.disableRevalidate) return doc
 
     const targets = new Set<string>()
-    if (doc?._status === 'published') for (const path of paths(doc)) targets.add(path)
-    if (previousDoc?._status === 'published' && doc?._status !== 'published') for (const path of paths(previousDoc)) targets.add(path)
+    const collect = async (source: unknown) => {
+      try {
+        for (const path of await paths(source, req)) targets.add(path)
+      } catch (error) {
+        req.payload.logger.error({ err: error }, 'Không tính được đường dẫn cần làm mới sau khi lưu')
+      }
+    }
+    if (doc?._status === 'published') await collect(doc)
+    if (previousDoc?._status === 'published' && doc?._status !== 'published') await collect(previousDoc)
 
     for (const path of targets) {
       try {

@@ -4,6 +4,9 @@ import { externalUrlField } from '../fields/external-url'
 import { seoField } from '../fields/seo'
 import { revalidateFor } from '../hooks/revalidate'
 
+/** Trang Đối tác theo bảng đường dẫn mục 4 đặc tả. */
+export const PARTNERS_PATH = '/gioi-thieu/doi-tac'
+
 export const PARTNER_GROUPS = [
   { label: 'Trường đại học', value: 'truong-dai-hoc' },
   { label: 'Cộng đồng chuyên môn', value: 'cong-dong-chuyen-mon' },
@@ -18,7 +21,7 @@ export const Partners: CollectionConfig = {
   access: { read: publishedOnly, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   hooks: {
     // Đối tác chỉ hiện trong danh sách, không có trang riêng, nên chỉ làm mới trang Đối tác.
-    afterChange: [revalidateFor(() => ['/doi-tac'])],
+    afterChange: [revalidateFor(() => [PARTNERS_PATH])],
   },
   fields: [
     { name: 'title', type: 'text', label: 'Tên', required: true, localized: true },

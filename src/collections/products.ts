@@ -4,6 +4,16 @@ import { externalUrlField } from '../fields/external-url'
 import { seoField } from '../fields/seo'
 import { revalidateFor } from '../hooks/revalidate'
 
+/** Trang Sản phẩm theo bảng đường dẫn mục 4 đặc tả. */
+export const PRODUCTS_PATH = '/san-pham'
+
+/** Ba nhóm sản phẩm theo mục 5.4 đặc tả; trang Sản phẩm là ba hàng thẻ, mỗi nhóm một hàng. */
+export const PRODUCT_GROUPS = [
+  { label: 'Đào tạo', value: 'dao-tao' },
+  { label: 'Xuất bản', value: 'xuat-ban' },
+  { label: 'Hợp tác giáo dục', value: 'hop-tac-giao-duc' },
+] as const
+
 export const Products: CollectionConfig = {
   slug: 'products',
   labels: { singular: 'Sản phẩm', plural: 'Sản phẩm' },
@@ -12,15 +22,16 @@ export const Products: CollectionConfig = {
   access: { read: publishedOnly, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   hooks: {
     // Sản phẩm dẫn ra trang riêng của thương hiệu, không có trang trong website này.
-    afterChange: [revalidateFor(() => ['/san-pham'])],
+    afterChange: [revalidateFor(() => [PRODUCTS_PATH])],
   },
   fields: [
     {
       name: 'group',
-      type: 'text',
+      type: 'select',
       label: 'Nhóm',
-      localized: true,
-      admin: { description: 'Tên nhóm để gom các sản phẩm cùng loại trên trang Sản phẩm. Để trống nếu sản phẩm đứng riêng.' },
+      required: true,
+      options: [...PRODUCT_GROUPS],
+      admin: { description: 'Trang Sản phẩm chia ba nhóm này, mỗi nhóm một hàng thẻ.' },
     },
     { name: 'title', type: 'text', label: 'Tên', required: true, localized: true },
     {

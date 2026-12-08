@@ -4,6 +4,9 @@ import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
 
+/** Trang Hội đồng khoa học theo bảng đường dẫn mục 4 đặc tả. Trang một thành viên nằm dưới đường dẫn này. */
+export const MEMBERS_PATH = '/gioi-thieu/hoi-dong-khoa-hoc'
+
 export const Members: CollectionConfig = {
   slug: 'members',
   labels: { singular: 'Thành viên', plural: 'Thành viên Hội đồng' },
@@ -16,7 +19,7 @@ export const Members: CollectionConfig = {
     afterChange: [
       revalidateFor((doc) => {
         const { slug } = doc as { slug?: string }
-        return [slug && `/hoi-dong/${slug}`, '/hoi-dong'].filter((p): p is string => Boolean(p))
+        return [slug && `${MEMBERS_PATH}/${slug}`, MEMBERS_PATH].filter((p): p is string => Boolean(p))
       }),
     ],
   },

@@ -712,9 +712,9 @@ export interface Partner {
 export interface Product {
   id: number;
   /**
-   * Tên nhóm để gom các sản phẩm cùng loại trên trang Sản phẩm. Để trống nếu sản phẩm đứng riêng.
+   * Trang Sản phẩm chia ba nhóm này, mỗi nhóm một hàng thẻ.
    */
-  group?: string | null;
+  group: 'dao-tao' | 'xuat-ban' | 'hop-tac-giao-duc';
   title: string;
   /**
    * Logo nhận mọi loại ảnh; nên dùng ảnh nền trong suốt.

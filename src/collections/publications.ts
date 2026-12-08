@@ -5,6 +5,9 @@ import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
 
+/** Trang danh sách sách, kỷ yếu và báo cáo theo bảng đường dẫn mục 4 đặc tả. */
+export const PUBLICATIONS_PATH = '/an-pham/sach-ky-yeu'
+
 export const PUBLICATION_TYPES = [
   { label: 'Sách', value: 'sach' },
   { label: 'Kỷ yếu', value: 'ky-yeu' },
@@ -19,10 +22,9 @@ export const Publications: CollectionConfig = {
   access: { read: publishedOnly, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   hooks: {
     afterChange: [
-      revalidateFor((doc) => {
-        const { slug } = doc as { slug?: string }
-        return [slug && `/an-pham/${slug}`, '/an-pham'].filter((p): p is string => Boolean(p))
-      }),
+      // Bảng đường dẫn mục 4 chỉ có trang danh sách cho ấn phẩm, không có trang riêng từng ấn phẩm,
+      // nên chỉ làm mới trang danh sách; đoán thêm một đường dẫn riêng thì làm mới vào chỗ không tồn tại.
+      revalidateFor(() => [PUBLICATIONS_PATH]),
     ],
   },
   fields: [
