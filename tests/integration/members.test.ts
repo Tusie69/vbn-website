@@ -142,8 +142,10 @@ describe('collection members', () => {
     await createMember({ title: 'TS. Thứ Ba', order: 3, _status: 'published' })
     await createMember({ title: 'TS. Thứ Nhất', order: 1, _status: 'published' })
     await createMember({ title: 'TS. Thứ Hai', order: 2, _status: 'published' })
+    // Mô tả của ô nói người chưa đặt số xếp sau, nên kiểm cả trường hợp để trống.
+    await createMember({ title: 'TS. Chưa Đặt Số', _status: 'published' })
     const { docs } = await payload.find({ collection: 'members' })
-    expect(docs.map((d) => d.title)).toEqual(['TS. Thứ Nhất', 'TS. Thứ Hai', 'TS. Thứ Ba'])
+    expect(docs.map((d) => d.title)).toEqual(['TS. Thứ Nhất', 'TS. Thứ Hai', 'TS. Thứ Ba', 'TS. Chưa Đặt Số'])
   })
 
   test('công bố một thành viên gọi revalidate đường dẫn thành viên và trang Hội đồng', async () => {
