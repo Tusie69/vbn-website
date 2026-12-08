@@ -3,7 +3,7 @@ import { isEditorOrAdmin, publishedOnly } from '../access'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
-import { NEWS_PATH, newsCategoryPath, postPath } from '../lib/routes'
+import { HOME_PATH, NEWS_PATH, newsCategoryPath, postPath } from '../lib/routes'
 
 export const POST_CATEGORIES = [
   { label: 'Tin tức chung', value: 'tin-tuc-chung' },
@@ -41,7 +41,7 @@ export const Posts: CollectionConfig = {
     afterChange: [
       revalidateFor((doc) => {
         const { slug, category } = doc as { slug?: string; category?: string }
-        return [slug && postPath(slug), NEWS_PATH, category && newsCategoryPath(category)].filter((p): p is string => Boolean(p))
+        return [slug && postPath(slug), NEWS_PATH, HOME_PATH, category && newsCategoryPath(category)].filter((p): p is string => Boolean(p))
       }),
     ],
   },

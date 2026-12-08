@@ -160,6 +160,12 @@ describe('global home', () => {
     const saved = await payload.updateGlobal({ slug: 'home', data: { news: { featuredPost: post.id } } })
     const news = (saved.news as { featuredPost: number | { id: number } }).featuredPost
     expect(typeof news === 'object' ? news.id : news).toBe(post.id)
+    const draft = await payload.create({
+      collection: 'posts',
+      data: { title: 'Bài nháp kiểm thử', category: 'tin-tuc-chung', _status: 'draft' },
+      draft: true,
+    })
+    await expect(payload.updateGlobal({ slug: 'home', data: { news: { featuredPost: draft.id } } })).rejects.toThrow()
     const picker = sectionOf('news').flattenedFields!.find((f) => f.name === 'featuredPost')!
     expect(picker.filterOptions).toEqual({ _status: { equals: 'published' } })
   })
@@ -187,6 +193,27 @@ describe('global home', () => {
     requested.length = 0
     await payload.updateGlobal({ slug: 'home', data: { about: { heading: 'Tiêu đề khác' } }, context: { disableRevalidate: true } })
     expect(requested).toEqual([])
+  })
+})
+
+describe('lỗi làm mới trang không làm hỏng việc lưu global', () => {
+  test('revalidator ném lỗi thì lần lưu vẫn thành công và lỗi được ghi log', async () => {
+    restore()
+    restore = setRevalidator(() => {
+      throw new Error('Lỗi làm mới giả lập')
+    })
+    const logged: unknown[] = []
+    const original = payload.logger.error.bind(payload.logger)
+    payload.logger.error = ((...args: unknown[]) => {
+      logged.push(args)
+    }) as typeof payload.logger.error
+    try {
+      const saved = await payload.updateGlobal({ slug: 'home', data: { about: { heading: 'Tiêu đề kiểm thử' } } })
+      expect((saved.about as Record<string, unknown>).heading).toBe('Tiêu đề kiểm thử')
+      expect(JSON.stringify(logged)).toContain('Không làm mới được trang sau khi lưu global')
+    } finally {
+      payload.logger.error = original
+    }
   })
 })
 

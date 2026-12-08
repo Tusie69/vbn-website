@@ -289,7 +289,7 @@ describe('collection publications', () => {
       data: { title: 'Kỷ yếu công bố', type: 'ky-yeu', _status: 'published' },
     })
     // Bảng đường dẫn mục 4 chỉ có trang danh sách cho ấn phẩm.
-    expect(requested).toEqual(['/an-pham/sach-ky-yeu'])
+    expect(requested).toEqual(['/an-pham/sach-ky-yeu', '/'])
   })
 
   test('khách chỉ đọc được ấn phẩm đã công bố', async () => {
@@ -366,7 +366,7 @@ describe('collection partners', () => {
       collection: 'partners',
       data: { title: 'Đối tác công bố', group: 'truong-dai-hoc', _status: 'published' },
     })
-    expect(requested).toEqual(['/gioi-thieu/doi-tac'])
+    expect(requested).toEqual(['/gioi-thieu/doi-tac', '/'])
   })
 
   test('khách chỉ đọc được đối tác đã công bố', async () => {

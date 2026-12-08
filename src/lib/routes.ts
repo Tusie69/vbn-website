@@ -43,6 +43,9 @@ export const FAQ_PATH = '/lien-he/cau-hoi-thuong-gap'
 /** Trang Tìm kiếm. */
 export const SEARCH_PATH = '/tim-kiem'
 
+/** Trang cảm ơn sau khi gửi form (mục 5.8 đặc tả yêu cầu, bảng mục 4 không gán đường dẫn). */
+export const THANK_YOU_PATH = '/cam-on'
+
 /** Trang Chính sách dữ liệu. */
 export const DATA_POLICY_PATH = '/chinh-sach-du-lieu'
 

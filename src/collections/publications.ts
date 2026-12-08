@@ -4,7 +4,7 @@ import { externalUrlField } from '../fields/external-url'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
-import { PUBLICATIONS_PATH } from '../lib/routes'
+import { HOME_PATH, PUBLICATIONS_PATH } from '../lib/routes'
 
 export const PUBLICATION_TYPES = [
   { label: 'Sách', value: 'sach' },
@@ -22,7 +22,7 @@ export const Publications: CollectionConfig = {
     afterChange: [
       // Bảng đường dẫn mục 4 chỉ có trang danh sách cho ấn phẩm, không có trang riêng từng ấn phẩm,
       // nên chỉ làm mới trang danh sách; đoán thêm một đường dẫn riêng thì làm mới vào chỗ không tồn tại.
-      revalidateFor(() => [PUBLICATIONS_PATH]),
+      revalidateFor(() => [PUBLICATIONS_PATH, HOME_PATH]),
     ],
   },
   fields: [

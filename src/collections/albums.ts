@@ -5,7 +5,7 @@ import { imageGalleryField } from '../fields/image-gallery'
 import { slugField } from '../fields/slug'
 import { videoUrlField } from '../fields/video-url'
 import { revalidateFor } from '../hooks/revalidate'
-import { GALLERY_PATH, albumPath } from '../lib/routes'
+import { GALLERY_PATH, HOME_PATH, albumPath } from '../lib/routes'
 
 export const Albums: CollectionConfig = {
   slug: 'albums',
@@ -17,7 +17,7 @@ export const Albums: CollectionConfig = {
     afterChange: [
       revalidateFor((doc) => {
         const { slug } = doc as { slug?: string }
-        return [slug && albumPath(slug), GALLERY_PATH].filter((p): p is string => Boolean(p))
+        return [slug && albumPath(slug), GALLERY_PATH, HOME_PATH].filter((p): p is string => Boolean(p))
       }),
     ],
   },

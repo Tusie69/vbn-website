@@ -124,7 +124,7 @@ describe('collection posts', () => {
 
   test('công bố một bài gọi revalidate đúng đường dẫn bài và trang danh sách', async () => {
     const doc = await createPost({ title: 'Bài công bố', category: 'cong-dong-hoc-thuat', _status: 'published' })
-    expect([...requested].sort()).toEqual(['/tin-tuc', '/tin-tuc/bai-cong-bo', '/tin-tuc/cong-dong-hoc-thuat'])
+    expect([...requested].sort()).toEqual(['/', '/tin-tuc', '/tin-tuc/bai-cong-bo', '/tin-tuc/cong-dong-hoc-thuat'])
     expect(doc.slug).toBe('bai-cong-bo')
   })
 
@@ -140,6 +140,7 @@ describe('collection posts', () => {
     await payload.update({ collection: 'posts', id: doc.id, data: { category: 'cong-dong-hoc-thuat' } })
     // Trang chuyên mục cũ không còn bài này nữa, nên cũng phải được làm mới.
     expect([...requested].sort()).toEqual([
+      '/',
       '/tin-tuc',
       '/tin-tuc/bai-doi-chuyen-muc',
       '/tin-tuc/cong-dong-hoc-thuat',

@@ -17,6 +17,7 @@ import {
   PUBLICATIONS_PATH,
   SEARCH_PATH,
   SUBMISSIONS_PATH,
+  THANK_YOU_PATH,
   VISION_PATH,
   achievementPath,
   albumPath,
@@ -48,6 +49,7 @@ describe('đường dẫn công khai', () => {
       FAQ_PATH,
       SEARCH_PATH,
       DATA_POLICY_PATH,
+      THANK_YOU_PATH,
     }).toEqual({
       HOME_PATH: '/',
       ABOUT_PATH: '/gioi-thieu',
@@ -67,6 +69,7 @@ describe('đường dẫn công khai', () => {
       FAQ_PATH: '/lien-he/cau-hoi-thuong-gap',
       SEARCH_PATH: '/tim-kiem',
       DATA_POLICY_PATH: '/chinh-sach-du-lieu',
+      THANK_YOU_PATH: '/cam-on',
     })
   })
 

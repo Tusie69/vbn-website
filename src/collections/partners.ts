@@ -3,7 +3,7 @@ import { isEditorOrAdmin, publishedOnly } from '../access'
 import { externalUrlField } from '../fields/external-url'
 import { seoField } from '../fields/seo'
 import { revalidateFor } from '../hooks/revalidate'
-import { PARTNERS_PATH } from '../lib/routes'
+import { HOME_PATH, PARTNERS_PATH } from '../lib/routes'
 
 export const PARTNER_GROUPS = [
   { label: 'Trường đại học', value: 'truong-dai-hoc' },
@@ -18,8 +18,8 @@ export const Partners: CollectionConfig = {
   versions: { drafts: true },
   access: { read: publishedOnly, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   hooks: {
-    // Đối tác chỉ hiện trong danh sách, không có trang riêng, nên chỉ làm mới trang Đối tác.
-    afterChange: [revalidateFor(() => [PARTNERS_PATH])],
+    // Đối tác chỉ hiện trong danh sách, không có trang riêng, nên làm mới trang Đối tác và trang chủ (lưới logo section Kết nối chuyên môn).
+    afterChange: [revalidateFor(() => [PARTNERS_PATH, HOME_PATH])],
   },
   fields: [
     { name: 'title', type: 'text', label: 'Tên', required: true, localized: true },

@@ -86,7 +86,7 @@ describe('collection achievements', () => {
     await payload.create({ collection: 'achievements', data: { title: 'Bản nháp thử', type: 'du-an', _status: 'draft' } })
     expect(requested).toEqual([])
     await payload.create({ collection: 'achievements', data: { title: 'Giải thử', type: 'giai-thuong', _status: 'published' } })
-    expect([...requested].sort()).toEqual(['/thanh-tuu', '/thanh-tuu/giai-thu'])
+    expect([...requested].sort()).toEqual(['/', '/thanh-tuu', '/thanh-tuu/giai-thu'])
   })
 
   test('khách không tạo được thành tựu và không thấy bản nháp', async () => {
@@ -187,6 +187,6 @@ describe('collection albums', () => {
 
   test('công bố album làm mới đường dẫn album và trang thư viện', async () => {
     await payload.create({ collection: 'albums', data: { title: 'Album đã đăng', _status: 'published' } })
-    expect([...requested].sort()).toEqual(['/thu-vien', '/thu-vien/album-da-dang'])
+    expect([...requested].sort()).toEqual(['/', '/thu-vien', '/thu-vien/album-da-dang'])
   })
 })
