@@ -5,6 +5,7 @@ import { setRevalidator } from '../../src/hooks/revalidate'
 import { shape, shapesOf } from './support/field-shape'
 import { pngFile } from './support/files'
 import { closeTestPayload, getTestPayload, resetTestData, type TestPayload } from './support/payload'
+import { expectOnlyEditorWrites } from './support/writers'
 
 let payload: TestPayload
 let requested: string[]
@@ -128,6 +129,13 @@ describe('collection pages', () => {
     ).rejects.toThrow()
   })
 
+  test('khối danh sách, bảng và nút không được để rỗng', async () => {
+    await expect(createPage({ title: 'Danh sách rỗng', content: [{ blockType: 'list' }] })).rejects.toThrow()
+    await expect(createPage({ title: 'Bảng rỗng', content: [{ blockType: 'table' }] })).rejects.toThrow()
+    await expect(createPage({ title: 'Bảng dòng rỗng', content: [{ blockType: 'table', rows: [{}] }] })).rejects.toThrow()
+    await expect(createPage({ title: 'Nút rỗng', content: [{ blockType: 'buttons' }] })).rejects.toThrow()
+  })
+
   test('trang tĩnh chưa có nội dung vẫn lưu được', async () => {
     const doc = await createPage({ title: 'Trang rỗng', _status: 'published' })
     expect(doc.content ?? []).toEqual([])
@@ -142,13 +150,18 @@ describe('collection pages', () => {
     expect(configOf('pages').hooks.afterChange ?? []).toEqual([])
   })
 
-  test('khách chỉ đọc được trang đã công bố, chỉ biên tập viên tạo được', async () => {
+  test('khách chỉ đọc được trang đã công bố', async () => {
     await createPage({ title: 'Đã đăng', _status: 'published' })
     await createPage({ title: 'Còn nháp', _status: 'draft' })
     const { docs } = await payload.find({ collection: 'pages', user: undefined, overrideAccess: false })
     expect(docs.map((d) => d.title)).toEqual(['Đã đăng'])
-    await expect(
-      payload.create({ collection: 'pages', data: { title: 'Của khách' }, user: undefined, overrideAccess: false }),
-    ).rejects.toThrow()
+  })
+
+  test('biên tập viên tạo, sửa và xóa được trang; khách không làm được gì', async () => {
+    await expectOnlyEditorWrites(payload, {
+      collection: 'pages',
+      data: { title: 'Trang do biên tập viên' },
+      change: { title: 'Trang đã đổi tên' },
+    })
   })
 })

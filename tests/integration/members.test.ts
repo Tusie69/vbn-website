@@ -4,6 +4,7 @@ import { setRevalidator } from '../../src/hooks/revalidate'
 import { shape, shapesOf } from './support/field-shape'
 import { pdfFile, pngFile } from './support/files'
 import { closeTestPayload, getTestPayload, resetTestData, type TestPayload } from './support/payload'
+import { expectOnlyEditorWrites, makeEditor } from './support/writers'
 
 let payload: TestPayload
 let requested: string[]
@@ -141,6 +142,40 @@ describe('collection members', () => {
     expect(without.journalArticles.docs).toEqual([])
   })
 
+  test('đọc có kiểm quyền thì khách không thấy bài còn nháp của thành viên, biên tập viên thì thấy', async () => {
+    const member = await createMember({ title: 'GS. Có Bài Nháp', _status: 'published' })
+    const issue = await payload.create({ collection: 'journal-issues', data: { number: 1, year: 2026, _status: 'published' } })
+    await payload.create({
+      collection: 'journal-articles',
+      data: {
+        title: 'Bài chưa công bố',
+        issue: issue.id,
+        abstract: 'Tóm tắt kiểm thử.',
+        authors: [{ displayName: 'GS. Có Bài Nháp', member: member.id }],
+        _status: 'draft',
+      },
+    })
+
+    // Quan hệ joins chỉ lọc theo quyền đọc khi lệnh đọc truyền overrideAccess: false.
+    // Trang công khai bắt buộc phải đọc như vậy, nếu không tên và tóm tắt bài chưa công bố sẽ lộ ra.
+    const asGuest = await payload.findByID({ collection: 'members', id: member.id, user: undefined, overrideAccess: false })
+    expect(asGuest.journalArticles.docs).toEqual([])
+
+    const editor = await makeEditor(payload)
+    const asEditor = await payload.findByID({
+      collection: 'members',
+      id: member.id,
+      user: editor,
+      overrideAccess: false,
+      draft: true,
+    })
+    expect(asEditor.journalArticles.docs.map((d: { title: string }) => d.title)).toEqual(['Bài chưa công bố'])
+
+    // Đọc ở chế độ mặc định (overrideAccess: true) không lọc gì: đây là lý do trang công khai không được đọc kiểu đó.
+    const asDefault = await payload.findByID({ collection: 'members', id: member.id })
+    expect(asDefault.journalArticles.docs.map((d: { title: string }) => d.title)).toEqual(['Bài chưa công bố'])
+  })
+
   test('members có thứ tự hiển thị và sắp xếp theo thứ tự đó', async () => {
     expect(configOf('members').defaultSort).toBe('order')
     await createMember({ title: 'TS. Thứ Ba', order: 3, _status: 'published' })
@@ -158,14 +193,19 @@ describe('collection members', () => {
     expect([...requested].sort()).toEqual(['/gioi-thieu/hoi-dong-khoa-hoc', '/gioi-thieu/hoi-dong-khoa-hoc/ts-cong-bo'])
   })
 
-  test('khách chỉ đọc được thành viên đã công bố, chỉ biên tập viên tạo được', async () => {
+  test('khách chỉ đọc được thành viên đã công bố', async () => {
     await createMember({ title: 'TS. Đã Đăng', _status: 'published' })
     await createMember({ title: 'TS. Còn Nháp', _status: 'draft' })
     const { docs } = await payload.find({ collection: 'members', user: undefined, overrideAccess: false })
     expect(docs.map((d) => d.title)).toEqual(['TS. Đã Đăng'])
-    await expect(
-      payload.create({ collection: 'members', data: { title: 'TS. Của Khách' }, user: undefined, overrideAccess: false }),
-    ).rejects.toThrow()
+  })
+
+  test('biên tập viên tạo, sửa và xóa được thành viên; khách không làm được gì', async () => {
+    await expectOnlyEditorWrites(payload, {
+      collection: 'members',
+      data: { title: 'TS. Do Biên Tập Viên' },
+      change: { role: 'Thành viên' },
+    })
   })
 })
 
@@ -252,14 +292,19 @@ describe('collection publications', () => {
     expect(requested).toEqual(['/an-pham/sach-ky-yeu'])
   })
 
-  test('khách chỉ đọc được ấn phẩm đã công bố, chỉ biên tập viên tạo được', async () => {
+  test('khách chỉ đọc được ấn phẩm đã công bố', async () => {
     await payload.create({ collection: 'publications', data: { title: 'Đã đăng', type: 'sach', _status: 'published' } })
     await payload.create({ collection: 'publications', data: { title: 'Còn nháp', type: 'sach', _status: 'draft' } })
     const { docs } = await payload.find({ collection: 'publications', user: undefined, overrideAccess: false })
     expect(docs.map((d) => d.title)).toEqual(['Đã đăng'])
-    await expect(
-      payload.create({ collection: 'publications', data: { title: 'Của khách', type: 'sach' }, user: undefined, overrideAccess: false }),
-    ).rejects.toThrow()
+  })
+
+  test('biên tập viên tạo, sửa và xóa được ấn phẩm; khách không làm được gì', async () => {
+    await expectOnlyEditorWrites(payload, {
+      collection: 'publications',
+      data: { title: 'Sách do biên tập viên', type: 'sach' },
+      change: { year: 2026 },
+    })
   })
 })
 
@@ -324,19 +369,19 @@ describe('collection partners', () => {
     expect(requested).toEqual(['/gioi-thieu/doi-tac'])
   })
 
-  test('khách chỉ đọc được đối tác đã công bố, chỉ biên tập viên tạo được', async () => {
+  test('khách chỉ đọc được đối tác đã công bố', async () => {
     await payload.create({ collection: 'partners', data: { title: 'Đã đăng', group: 'truong-dai-hoc', _status: 'published' } })
     await payload.create({ collection: 'partners', data: { title: 'Còn nháp', group: 'truong-dai-hoc', _status: 'draft' } })
     const { docs } = await payload.find({ collection: 'partners', user: undefined, overrideAccess: false })
     expect(docs.map((d) => d.title)).toEqual(['Đã đăng'])
-    await expect(
-      payload.create({
-        collection: 'partners',
-        data: { title: 'Của khách', group: 'truong-dai-hoc' },
-        user: undefined,
-        overrideAccess: false,
-      }),
-    ).rejects.toThrow()
+  })
+
+  test('biên tập viên tạo, sửa và xóa được đối tác; khách không làm được gì', async () => {
+    await expectOnlyEditorWrites(payload, {
+      collection: 'partners',
+      data: { title: 'Đối tác do biên tập viên', group: 'truong-dai-hoc' },
+      change: { group: 'cong-dong-chuyen-mon' },
+    })
   })
 })
 
@@ -388,19 +433,19 @@ describe('collection products', () => {
     expect(requested).toEqual(['/san-pham'])
   })
 
-  test('khách chỉ đọc được sản phẩm đã công bố, chỉ biên tập viên tạo được', async () => {
+  test('khách chỉ đọc được sản phẩm đã công bố', async () => {
     await createProduct({ title: 'Đã đăng', _status: 'published' })
     await createProduct({ title: 'Còn nháp', _status: 'draft' })
     const { docs } = await payload.find({ collection: 'products', user: undefined, overrideAccess: false })
     expect(docs.map((d) => d.title)).toEqual(['Đã đăng'])
-    await expect(
-      payload.create({
-        collection: 'products',
-        data: { title: 'Của khách', group: 'dao-tao', website: WEBSITE },
-        user: undefined,
-        overrideAccess: false,
-      }),
-    ).rejects.toThrow()
+  })
+
+  test('biên tập viên tạo, sửa và xóa được sản phẩm; khách không làm được gì', async () => {
+    await expectOnlyEditorWrites(payload, {
+      collection: 'products',
+      data: { title: 'Sản phẩm do biên tập viên', group: 'dao-tao', website: WEBSITE },
+      change: { group: 'xuat-ban' },
+    })
   })
 })
 
@@ -413,18 +458,18 @@ describe('collection documents', () => {
     ).rejects.toThrow()
   })
 
-  test('ai cũng đọc được tài liệu, chỉ biên tập viên tải lên được', async () => {
+  test('ai cũng đọc được tài liệu', async () => {
     await payload.create({ collection: 'documents', data: { title: 'Tài liệu công khai' }, file: pdfFile('cong-khai.pdf') })
     const { docs } = await payload.find({ collection: 'documents', user: undefined, overrideAccess: false })
     expect(docs.map((d) => d.title)).toEqual(['Tài liệu công khai'])
-    await expect(
-      payload.create({
-        collection: 'documents',
-        data: { title: 'Của khách' },
-        file: pdfFile('cua-khach.pdf'),
-        user: undefined,
-        overrideAccess: false,
-      }),
-    ).rejects.toThrow()
+  })
+
+  test('biên tập viên tải lên, sửa và xóa được tài liệu; khách không làm được gì', async () => {
+    await expectOnlyEditorWrites(payload, {
+      collection: 'documents',
+      data: { title: 'Tài liệu do biên tập viên' },
+      file: pdfFile('do-bien-tap-vien.pdf'),
+      change: { title: 'Tài liệu đã đổi tên' },
+    })
   })
 })

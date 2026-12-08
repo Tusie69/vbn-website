@@ -3,41 +3,66 @@ import { isEditorOrAdmin, publishedOnly } from '../access'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { revalidateFor } from '../hooks/revalidate'
-import { JOURNAL_PATH, journalArticlePath, journalIssuePath } from '../lib/routes'
+import { JOURNAL_PATH, journalArticlePath, journalIssuePath, memberPath } from '../lib/routes'
 
 type ArticleData = { pageStart?: number | null }
 
 type IssueRef = { slug?: unknown } | number | string | null | undefined
+type MemberRef = { slug?: unknown } | number | string | null | undefined
+type AuthorRow = { member?: MemberRef }
 
 /**
- * Đường dẫn của số mà bài thuộc về. Tùy độ sâu của lệnh ghi, ô `issue` là cả tài liệu hoặc chỉ là id,
- * nên phải tra thêm khi cần. Tra không được (số đã xóa, không có quyền đọc) thì trả về undefined và
- * ghi log: làm mới trang là việc phụ, không được làm hỏng việc lưu bài.
+ * Đường dẫn của một tài liệu được quan hệ trỏ tới. Tùy độ sâu của lệnh ghi, ô quan hệ là cả tài liệu
+ * hoặc chỉ là id, nên phải tra thêm khi cần. Tra không được (tài liệu đã xóa, không có quyền đọc) thì
+ * trả về undefined và ghi log: làm mới trang là việc phụ, không được làm hỏng việc lưu bài.
  */
-async function issueSlugOf(issue: IssueRef, req: PayloadRequest): Promise<string | undefined> {
-  if (issue === null || issue === undefined) return undefined
-  if (typeof issue === 'object') return typeof issue.slug === 'string' ? issue.slug : undefined
+async function slugOf(
+  collection: 'journal-issues' | 'members',
+  ref: IssueRef | MemberRef,
+  req: PayloadRequest,
+): Promise<string | undefined> {
+  if (ref === null || ref === undefined) return undefined
+  if (typeof ref === 'object') return typeof ref.slug === 'string' ? ref.slug : undefined
   try {
-    const doc = await req.payload.findByID({ collection: 'journal-issues', id: issue, depth: 0, req })
+    const doc = await req.payload.findByID({ collection, id: ref, depth: 0, req })
     return typeof doc?.slug === 'string' ? doc.slug : undefined
   } catch (error) {
-    req.payload.logger.error({ err: error, issue }, 'Không tra được số của bài Tập san để làm mới trang')
+    req.payload.logger.error({ err: error, collection, id: ref }, 'Không tra được tài liệu liên quan để làm mới trang')
     return undefined
   }
 }
 
 /**
+ * Đường dẫn trang của từng thành viên đứng tên bài. Trang thành viên liệt kê bài của họ qua quan hệ
+ * joins, nên đăng hay gỡ một bài đều làm đổi nội dung các trang đó.
+ * Tra từng người khi ô `member` chỉ là id, và bỏ qua người tra không được thay vì làm hỏng việc lưu.
+ */
+async function memberPathsOf(authors: unknown, req: PayloadRequest): Promise<string[]> {
+  if (!Array.isArray(authors)) return []
+  const paths: string[] = []
+  for (const row of authors as AuthorRow[]) {
+    const slug = await slugOf('members', row?.member, req)
+    if (slug) paths.push(memberPath(slug))
+  }
+  return paths
+}
+
+/**
  * Các trang cần làm mới khi một bài được công bố hoặc gỡ xuống: trang bài, trang số chứa nó
- * (vì trang số liệt kê các bài), và trang danh sách Tập san.
+ * (vì trang số liệt kê các bài), trang danh sách Tập san, và trang của từng thành viên đứng tên.
  * Trang bài nằm dưới đường dẫn của số, nên không biết số thì bỏ hai đường dẫn đầu chứ không đoán.
+ *
+ * `revalidateFor` gọi hàm này cho cả bản trước khi sửa, nên một thành viên bị bỏ khỏi danh sách tác giả
+ * cũng được làm mới và trang của họ bỏ bài này đi.
  */
 export async function journalArticlePaths(doc: unknown, req: PayloadRequest): Promise<string[]> {
-  const { slug, issue } = (doc ?? {}) as { slug?: string; issue?: IssueRef }
-  const issueSlug = await issueSlugOf(issue, req)
+  const { slug, issue, authors } = (doc ?? {}) as { slug?: string; issue?: IssueRef; authors?: unknown }
+  const issueSlug = await slugOf('journal-issues', issue, req)
   return [
     issueSlug && slug && journalArticlePath(issueSlug, slug),
     issueSlug && journalIssuePath(issueSlug),
     JOURNAL_PATH,
+    ...(await memberPathsOf(authors, req)),
   ].filter((p): p is string => Boolean(p))
 }
 

@@ -40,6 +40,8 @@ const list: Block = {
       name: 'items',
       type: 'array',
       label: 'Các mục',
+      // minRows một mình không chặn mảng rỗng: Payload bỏ qua nó khi ô không bắt buộc.
+      required: true,
       minRows: 1,
       fields: [{ name: 'text', type: 'text', label: 'Mục', required: true, localized: true }],
     },
@@ -62,12 +64,14 @@ const table: Block = {
       name: 'rows',
       type: 'array',
       label: 'Các dòng',
+      required: true,
       minRows: 1,
       fields: [
         {
           name: 'cells',
           type: 'array',
           label: 'Các ô',
+          required: true,
           minRows: 1,
           fields: [{ name: 'value', type: 'text', label: 'Ô', localized: true }],
         },
@@ -93,6 +97,7 @@ const buttons: Block = {
       name: 'buttons',
       type: 'array',
       label: 'Các nút',
+      required: true,
       minRows: 1,
       fields: [
         { name: 'label', type: 'text', label: 'Chữ trên nút', required: true, localized: true },

@@ -134,6 +134,19 @@ describe('collection posts', () => {
     expect(requested).toEqual([])
   })
 
+  test('đổi chuyên mục bài đã công bố thì làm mới cả trang chuyên mục cũ', async () => {
+    const doc = await createPost({ title: 'Bài đổi chuyên mục', category: 'tin-tuc-chung', _status: 'published' })
+    requested.length = 0
+    await payload.update({ collection: 'posts', id: doc.id, data: { category: 'cong-dong-hoc-thuat' } })
+    // Trang chuyên mục cũ không còn bài này nữa, nên cũng phải được làm mới.
+    expect([...requested].sort()).toEqual([
+      '/tin-tuc',
+      '/tin-tuc/bai-doi-chuyen-muc',
+      '/tin-tuc/cong-dong-hoc-thuat',
+      '/tin-tuc/tin-tuc-chung',
+    ])
+  })
+
   test('gỡ bài đã công bố về bản nháp thì làm mới đường dẫn bài', async () => {
     const doc = await createPost({ title: 'Sắp gỡ', _status: 'published' })
     requested.length = 0

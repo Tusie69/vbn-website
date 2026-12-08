@@ -839,12 +839,10 @@ export interface Page {
             blockType: 'image';
           }
         | {
-            items?:
-              | {
-                  text: string;
-                  id?: string | null;
-                }[]
-              | null;
+            items: {
+              text: string;
+              id?: string | null;
+            }[];
             id?: string | null;
             blockName?: string | null;
             blockType: 'list';
@@ -855,17 +853,13 @@ export interface Page {
              * Bật thì dòng đầu được đọc là tên các cột, cần cho người dùng trình đọc màn hình.
              */
             hasHeaderRow?: boolean | null;
-            rows?:
-              | {
-                  cells?:
-                    | {
-                        value?: string | null;
-                        id?: string | null;
-                      }[]
-                    | null;
-                  id?: string | null;
-                }[]
-              | null;
+            rows: {
+              cells: {
+                value?: string | null;
+                id?: string | null;
+              }[];
+              id?: string | null;
+            }[];
             id?: string | null;
             blockName?: string | null;
             blockType: 'table';
@@ -878,16 +872,14 @@ export interface Page {
             blockType: 'quote';
           }
         | {
-            buttons?:
-              | {
-                  label: string;
-                  /**
-                   * Dán đường dẫn đầy đủ, bắt đầu bằng https://.
-                   */
-                  url: string;
-                  id?: string | null;
-                }[]
-              | null;
+            buttons: {
+              label: string;
+              /**
+               * Dán đường dẫn đầy đủ, bắt đầu bằng https://.
+               */
+              url: string;
+              id?: string | null;
+            }[];
             id?: string | null;
             blockName?: string | null;
             blockType: 'buttons';

@@ -5,6 +5,7 @@ import { journalArticlePaths } from '../../src/collections/journal-articles'
 import { shape, shapesOf } from './support/field-shape'
 import { pdfFile, pngFile } from './support/files'
 import { closeTestPayload, getTestPayload, resetTestData, type TestPayload } from './support/payload'
+import { expectOnlyEditorWrites } from './support/writers'
 
 let payload: TestPayload
 let requested: string[]
@@ -170,14 +171,19 @@ describe('collection journal-issues', () => {
     expect([...requested].sort()).toEqual(['/an-pham/tap-san', '/an-pham/tap-san/so-10-2027'])
   })
 
-  test('khách chỉ đọc được số đã công bố, chỉ biên tập viên tạo được', async () => {
+  test('khách chỉ đọc được số đã công bố', async () => {
     await createIssue({ number: 11, _status: 'published' })
     await createIssue({ number: 12, _status: 'draft' })
     const { docs } = await payload.find({ collection: 'journal-issues', user: undefined, overrideAccess: false })
     expect(docs.map((d) => d.number)).toEqual([11])
-    await expect(
-      payload.create({ collection: 'journal-issues', data: { number: 13, year: 2026 }, user: undefined, overrideAccess: false }),
-    ).rejects.toThrow()
+  })
+
+  test('biên tập viên tạo, sửa và xóa được số; khách không làm được gì', async () => {
+    await expectOnlyEditorWrites(payload, {
+      collection: 'journal-issues',
+      data: { number: 13, year: 2026 },
+      change: { year: 2027 },
+    })
   })
 })
 
@@ -302,6 +308,17 @@ describe('collection journal-articles', () => {
     await expect(payload.update({ collection: 'journal-articles', id: ok.id, data: { pageEnd: 3 } })).rejects.toThrow()
   })
 
+  test('sửa trang bắt đầu lên quá trang kết thúc đã lưu thì bị từ chối', async () => {
+    const doc = await createArticle({ title: 'Bài sửa số trang', pageStart: 11, pageEnd: 20, _status: 'published' })
+    // Payload điền giá trị đã lưu vào những ô không gửi lên trước khi validate, nên validator của
+    // trang kết thúc vẫn chạy với 20 và so với trang bắt đầu mới là 100.
+    await expect(
+      payload.update({ collection: 'journal-articles', id: doc.id, data: { pageStart: 100 } }),
+    ).rejects.toThrow(/Trang kết thúc/)
+    const again = await payload.findByID({ collection: 'journal-articles', id: doc.id })
+    expect([again.pageStart, again.pageEnd]).toEqual([11, 20])
+  })
+
   test('số trang phải lớn hơn 0', async () => {
     await expect(createArticle({ pageStart: 0 })).rejects.toThrow()
     await expect(createArticle({ pageEnd: -2 })).rejects.toThrow()
@@ -317,6 +334,65 @@ describe('collection journal-articles', () => {
       '/an-pham/tap-san/so-21-2027',
       '/an-pham/tap-san/so-21-2027/bai-cong-bo',
     ])
+  })
+
+  test('công bố một bài cũng làm mới trang của từng thành viên đứng tên', async () => {
+    const issue = await createIssue({ number: 23, year: 2027 })
+    const mot = await payload.create({ collection: 'members', data: { title: 'GS. Tác Giả Một', _status: 'published' } })
+    const hai = await payload.create({ collection: 'members', data: { title: 'TS. Tác Giả Hai', _status: 'published' } })
+    requested.length = 0
+    await createArticle({
+      title: 'Bài hai thành viên',
+      issue: issue.id,
+      _status: 'published',
+      authors: [
+        { displayName: 'GS. Tác Giả Một', member: mot.id },
+        { displayName: 'GS. Khách Mời' },
+        { displayName: 'TS. Tác Giả Hai', member: hai.id },
+      ],
+    })
+    expect([...requested].sort()).toEqual([
+      '/an-pham/tap-san',
+      '/an-pham/tap-san/so-23-2027',
+      '/an-pham/tap-san/so-23-2027/bai-hai-thanh-vien',
+      '/gioi-thieu/hoi-dong-khoa-hoc/gs-tac-gia-mot',
+      '/gioi-thieu/hoi-dong-khoa-hoc/ts-tac-gia-hai',
+    ])
+  })
+
+  test('bỏ một thành viên khỏi danh sách tác giả thì làm mới cả trang người bị bỏ', async () => {
+    const issue = await createIssue({ number: 24, year: 2027 })
+    const cu = await payload.create({ collection: 'members', data: { title: 'GS. Bị Bỏ Tên', _status: 'published' } })
+    const moi = await payload.create({ collection: 'members', data: { title: 'TS. Thêm Tên', _status: 'published' } })
+    const doc = await createArticle({
+      title: 'Bài đổi tác giả',
+      issue: issue.id,
+      _status: 'published',
+      authors: [{ displayName: 'GS. Bị Bỏ Tên', member: cu.id }],
+    })
+    requested.length = 0
+    await payload.update({
+      collection: 'journal-articles',
+      id: doc.id,
+      data: { authors: [{ displayName: 'TS. Thêm Tên', member: moi.id }] },
+    })
+    // Trang của người bị bỏ tên phải bỏ bài này, nên cũng phải được làm mới.
+    expect(requested).toContain('/gioi-thieu/hoi-dong-khoa-hoc/gs-bi-bo-ten')
+    expect(requested).toContain('/gioi-thieu/hoi-dong-khoa-hoc/ts-them-ten')
+  })
+
+  test('gỡ một bài về bản nháp cũng làm mới trang thành viên đứng tên', async () => {
+    const issue = await createIssue({ number: 25, year: 2027 })
+    const member = await payload.create({ collection: 'members', data: { title: 'GS. Gỡ Bài', _status: 'published' } })
+    const doc = await createArticle({
+      title: 'Bài sắp gỡ',
+      issue: issue.id,
+      _status: 'published',
+      authors: [{ displayName: 'GS. Gỡ Bài', member: member.id }],
+    })
+    requested.length = 0
+    await payload.update({ collection: 'journal-articles', id: doc.id, data: { _status: 'draft' } })
+    expect(requested).toContain('/gioi-thieu/hoi-dong-khoa-hoc/gs-go-bai')
   })
 
   test('lưu bài ở độ sâu 0, khi ô số chỉ là id, vẫn làm mới đúng ba đường dẫn', async () => {
@@ -349,19 +425,25 @@ describe('collection journal-articles', () => {
     expect(await journalArticlePaths(undefined, req)).toEqual(['/an-pham/tap-san'])
   })
 
-  test('khách chỉ đọc được bài đã công bố, chỉ biên tập viên tạo được', async () => {
+  test('khách chỉ đọc được bài đã công bố', async () => {
     const issue = await createIssue()
     await createArticle({ title: 'Bài đã đăng', issue: issue.id, _status: 'published' })
     await createArticle({ title: 'Bài còn nháp', issue: issue.id, _status: 'draft' })
     const { docs } = await payload.find({ collection: 'journal-articles', user: undefined, overrideAccess: false })
     expect(docs.map((d) => d.title)).toEqual(['Bài đã đăng'])
-    await expect(
-      payload.create({
-        collection: 'journal-articles',
-        data: { title: 'Bài của khách', issue: issue.id, abstract: 'x', authors: [{ displayName: 'A' }] },
-        user: undefined,
-        overrideAccess: false,
-      }),
-    ).rejects.toThrow()
+  })
+
+  test('biên tập viên tạo, sửa và xóa được bài; khách không làm được gì', async () => {
+    const issue = await createIssue()
+    await expectOnlyEditorWrites(payload, {
+      collection: 'journal-articles',
+      data: {
+        title: 'Bài do biên tập viên',
+        issue: issue.id,
+        abstract: 'Tóm tắt kiểm thử.',
+        authors: [{ displayName: 'TS. Người Kiểm Thử' }],
+      },
+      change: { abstract: 'Tóm tắt kiểm thử đã sửa.' },
+    })
   })
 })
