@@ -1,23 +1,27 @@
-import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { createPayloadConfig } from '../../src/payload-config-factory'
 
 const root = process.cwd()
-const importMapFile = resolve(root, 'src/app/(payload)/admin/importMap.js')
+const adminDir = resolve(root, 'src/app/(payload)/admin')
 
 describe('import map của trang quản trị', () => {
-  test('file import map nằm đúng chỗ page.tsx của Next đang import', () => {
-    expect(existsSync(importMapFile)).toBe(true)
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
-  test('payload generate:importmap tìm được file dù đường dẫn admin là bí mật trong env', () => {
-    const output = execFileSync(process.execPath, [resolve(root, 'node_modules/payload/bin.js'), 'generate:importmap'], {
-      cwd: root,
-      encoding: 'utf8',
-      env: { ...process.env, PAYLOAD_CONFIG_PATH: 'src/payload.config.ts', PAYLOAD_ADMIN_ROUTE: '/quan-tri-thu' },
-    })
-    expect(output).not.toMatch(/Could not find Payload import map folder/)
-    expect(output).toMatch(/import map/i)
-  }, 60_000)
+  test('Payload được chỉ rõ file import map, không suy ra từ đường dẫn admin bí mật', async () => {
+    vi.stubEnv('PAYLOAD_SECRET', 'khoa-thu')
+    vi.stubEnv('PAYLOAD_ADMIN_ROUTE', '/quan-tri-thu')
+    const config = await createPayloadConfig({ databaseUri: 'postgres://u:p@127.0.0.1:5432/x' })
+    expect(config.admin.importMap.importMapFile).toBe(resolve(adminDir, 'importMap.js'))
+    expect(config.admin.importMap.baseDir).toBe(resolve(root, 'src'))
+    expect(existsSync(config.admin.importMap.importMapFile as string)).toBe(true)
+  })
+
+  test('page.tsx của Next import đúng file đó', () => {
+    const page = readFileSync(resolve(adminDir, '[[...segments]]/page.tsx'), 'utf8')
+    expect(page).toContain("from '../importMap'")
+  })
 })

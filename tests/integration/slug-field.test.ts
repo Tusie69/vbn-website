@@ -60,6 +60,14 @@ describe('slugField', () => {
     expect(saved.slug).toBe('tin-tuc')
   })
 
+  test('cập nhật từng phần trên bản nháp không gửi slug thì giữ slug cũ dù tiêu đề đổi', async () => {
+    const doc = await create('Tiêu đề đầu', { _status: 'draft' })
+    expect(doc.slug).toBe('tieu-de-dau')
+    const saved = await payload.update({ collection: 'kiem-thu-trang', id: doc.id, data: { title: 'Tiêu đề sửa lỗi chính tả' } })
+    expect(saved.title).toBe('Tiêu đề sửa lỗi chính tả')
+    expect(saved.slug).toBe('tieu-de-dau')
+  })
+
   test('bản nháp được đổi slug thoải mái', async () => {
     const doc = await create('Bài nháp', { _status: 'draft' })
     const saved = await payload.update({ collection: 'kiem-thu-trang', id: doc.id, data: { slug: 'ten-moi' } })

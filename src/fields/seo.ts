@@ -21,12 +21,14 @@ export function seoField(): Field {
             name: 'metaTitle',
             type: 'text',
             label: 'Tiêu đề hiển thị trên Google',
+            localized: true,
             maxLength: META_TITLE_MAX,
           },
           {
             name: 'metaDescription',
             type: 'textarea',
             label: 'Mô tả ngắn',
+            localized: true,
             maxLength: META_DESCRIPTION_MAX,
           },
           {
