@@ -1,7 +1,9 @@
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, publishedOnly } from '../access'
 import { seoField } from '../fields/seo'
+import { imageGalleryField } from '../fields/image-gallery'
 import { slugField } from '../fields/slug'
+import { videoUrlField } from '../fields/video-url'
 import { revalidateFor } from '../hooks/revalidate'
 
 export const Albums: CollectionConfig = {
@@ -21,17 +23,11 @@ export const Albums: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', label: 'Tên album', required: true, localized: true },
     slugField(),
+    { name: 'eventDate', type: 'date', label: 'Ngày', admin: { description: 'Ngày diễn ra sự kiện.', date: { pickerAppearance: 'dayOnly' } } },
     { name: 'description', type: 'textarea', label: 'Mô tả ngắn', localized: true, maxLength: 300 },
     { name: 'coverImage', type: 'upload', relationTo: 'media', label: 'Ảnh đại diện', admin: { description: 'Chọn ảnh thuộc loại Ảnh đại diện (16:9).' } },
-    {
-      name: 'images',
-      type: 'array',
-      label: 'Ảnh trong album',
-      fields: [
-        { name: 'image', type: 'upload', relationTo: 'media', label: 'Ảnh', required: true },
-        { name: 'caption', type: 'text', label: 'Chú thích', localized: true },
-      ],
-    },
+    imageGalleryField(),
+    videoUrlField('Link video'),
     {
       name: 'related',
       type: 'relationship',

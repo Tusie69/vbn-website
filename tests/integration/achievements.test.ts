@@ -21,6 +21,12 @@ afterEach(() => restore())
 afterAll(closeTestPayload)
 
 const config = (slug: string) => (payload.collections as unknown as Record<string, { config: SanitizedCollectionConfig }>)[slug].config
+const SYSTEM = ['id', 'createdAt', 'updatedAt', '_status', 'slugLocked']
+const fieldNames = (slug: string) =>
+  config(slug)
+    .flattenedFields.map((f) => f.name)
+    .filter((n) => !SYSTEM.includes(n))
+    .sort()
 const asUser = (user: unknown) => ({ user, overrideAccess: false as const })
 
 describe('collection achievements', () => {
@@ -38,11 +44,29 @@ describe('collection achievements', () => {
     ])
   })
 
-  test('thành tựu có đúng các ô đã định', () => {
-    const names = config('achievements')
-      .flattenedFields.map((f) => f.name)
-      .filter((n) => !['id', 'createdAt', 'updatedAt', '_status', 'slugLocked'].includes(n))
-    expect(names.sort()).toEqual(['achievedAt', 'content', 'excerpt', 'featuredImage', 'seo', 'slug', 'title', 'type'].sort())
+  test('thành tựu có đúng các ô mục 6 và không có ô nào ngoài danh sách', () => {
+    // Mục 6: tên, mốc thời gian, loại, mô tả ngắn, nội dung, bộ ảnh, video.
+    const spec = ['title', 'achievedAt', 'type', 'excerpt', 'content', 'images', 'videoUrl']
+    const structural = ['slug', 'seo']
+    // Bổ sung có chủ ý: một ảnh đại diện duy nhất cho trang danh sách thành tựu.
+    const deliberate = ['featuredImage']
+    expect(fieldNames('achievements')).toEqual([...spec, ...structural, ...deliberate].sort())
+  })
+
+  test('thành tựu có bộ ảnh nhiều dòng, mỗi dòng có chú thích', async () => {
+    const images = config('achievements').flattenedFields.find((f) => f.name === 'images') as { type: string; fields: { name: string }[] }
+    expect(images.type).toBe('array')
+    expect(images.fields.map((f) => f.name).filter((n) => n !== 'id').sort()).toEqual(['caption', 'image'])
+  })
+
+  test('video của thành tựu là đường dẫn, không phải tệp tải lên; sai dạng URL bị từ chối', async () => {
+    const field = config('achievements').flattenedFields.find((f) => f.name === 'videoUrl') as { type: string }
+    expect(field.type).toBe('text')
+    const base = { title: 'Có video', type: 'du-an', _status: 'published' }
+    await expect(payload.create({ collection: 'achievements', data: { ...base, videoUrl: 'khong-phai-url' } })).rejects.toThrow()
+    await expect(payload.create({ collection: 'achievements', data: { ...base, videoUrl: 'javascript:alert(1)' } })).rejects.toThrow()
+    const ok = await payload.create({ collection: 'achievements', data: { ...base, videoUrl: 'https://video.kiem-thu.test/xem/1' } })
+    expect(ok.videoUrl).toBe('https://video.kiem-thu.test/xem/1')
   })
 
   test('loại không thuộc bốn loại bị từ chối, thiếu loại cũng bị từ chối', async () => {
@@ -85,6 +109,29 @@ describe('collection albums', () => {
     const readB = await payload.findByID({ collection: 'albums', id: b.id })
     expect(readA.related).toMatchObject({ relationTo: 'posts', value: { id: post.id, title: 'Tin liên quan' } })
     expect(readB.related).toMatchObject({ relationTo: 'achievements', value: { id: achievement.id } })
+  })
+
+  test('album có đúng các ô mục 6 và không có ô nào ngoài danh sách', () => {
+    // Mục 6: tên sự kiện, ngày, ảnh bìa, bộ ảnh, link video, liên kết tới tin hoặc thành tựu liên quan.
+    const spec = ['title', 'eventDate', 'coverImage', 'images', 'videoUrl', 'related']
+    const structural = ['slug', 'seo']
+    // Bổ sung có chủ ý: mô tả ngắn cho trang Thư viện.
+    const deliberate = ['description']
+    expect(fieldNames('albums')).toEqual([...spec, ...structural, ...deliberate].sort())
+  })
+
+  test('album có ngày sự kiện và link video; link sai dạng bị từ chối', async () => {
+    const fields = config('albums').flattenedFields
+    expect((fields.find((f) => f.name === 'eventDate') as { type: string }).type).toBe('date')
+    expect((fields.find((f) => f.name === 'videoUrl') as { type: string }).type).toBe('text')
+    const base = { title: 'Album có video', _status: 'published' }
+    await expect(payload.create({ collection: 'albums', data: { ...base, videoUrl: 'abc' } })).rejects.toThrow()
+    const ok = await payload.create({
+      collection: 'albums',
+      data: { ...base, eventDate: '2027-01-15T00:00:00.000Z', videoUrl: 'https://video.kiem-thu.test/album' },
+    })
+    expect(ok.videoUrl).toBe('https://video.kiem-thu.test/album')
+    expect(ok.eventDate).toContain('2027-01-15')
   })
 
   test('album chỉ có một quan hệ liên quan, không phải hai ô riêng', () => {

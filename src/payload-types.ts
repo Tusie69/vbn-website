@@ -266,6 +266,10 @@ export interface Post {
    * Dùng để sắp xếp và hiển thị trên trang tin.
    */
   publishedAt?: string | null;
+  /**
+   * Tin được đánh dấu sẽ được chọn hiển thị trên trang chủ.
+   */
+  featured?: boolean | null;
   excerpt?: string | null;
   /**
    * Chọn ảnh thuộc loại Ảnh đại diện (16:9).
@@ -335,6 +339,17 @@ export interface Achievement {
     };
     [k: string]: unknown;
   } | null;
+  images?:
+    | {
+        image: number | Media;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Dán đường dẫn đầy đủ, bắt đầu bằng https://. Để trống nếu không có video.
+   */
+  videoUrl?: string | null;
   seo?: {
     metaTitle?: string | null;
     metaDescription?: string | null;
@@ -356,6 +371,10 @@ export interface Album {
    */
   slug?: string | null;
   slugLocked?: boolean | null;
+  /**
+   * Ngày diễn ra sự kiện.
+   */
+  eventDate?: string | null;
   description?: string | null;
   /**
    * Chọn ảnh thuộc loại Ảnh đại diện (16:9).
@@ -368,6 +387,10 @@ export interface Album {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Dán đường dẫn đầy đủ, bắt đầu bằng https://. Để trống nếu không có video.
+   */
+  videoUrl?: string | null;
   /**
    * Chọn một tin bài hoặc một thành tựu mà album này thuộc về.
    */
@@ -604,6 +627,7 @@ export interface PostsSelect<T extends boolean = true> {
   eventStart?: T;
   eventLocation?: T;
   publishedAt?: T;
+  featured?: T;
   excerpt?: T;
   featuredImage?: T;
   content?: T;
@@ -631,6 +655,14 @@ export interface AchievementsSelect<T extends boolean = true> {
   excerpt?: T;
   featuredImage?: T;
   content?: T;
+  images?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
+  videoUrl?: T;
   seo?:
     | T
     | {
@@ -650,6 +682,7 @@ export interface AlbumsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   slugLocked?: T;
+  eventDate?: T;
   description?: T;
   coverImage?: T;
   images?:
@@ -659,6 +692,7 @@ export interface AlbumsSelect<T extends boolean = true> {
         caption?: T;
         id?: T;
       };
+  videoUrl?: T;
   related?: T;
   seo?:
     | T

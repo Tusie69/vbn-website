@@ -21,6 +21,12 @@ afterEach(() => restore())
 afterAll(closeTestPayload)
 
 const config = () => (payload.collections as unknown as Record<string, { config: SanitizedCollectionConfig }>)['posts'].config
+const SYSTEM = ['id', 'createdAt', 'updatedAt', '_status', 'slugLocked']
+const fieldNames = () =>
+  config()
+    .flattenedFields.map((f) => f.name)
+    .filter((n) => !SYSTEM.includes(n))
+    .sort()
 const fieldNamed = (name: string) => {
   const found = config().flattenedFields.find((f) => f.name === name)
   if (!found) throw new Error(`Không có ô ${name}`)
@@ -33,12 +39,20 @@ const createPost = (data: Record<string, unknown>) =>
 
 describe('collection posts', () => {
   test('tin bài có đúng các ô mục 6 và không có ô nào ngoài danh sách', () => {
-    const names = config()
-      .flattenedFields.map((f) => f.name)
-      .filter((n) => !['id', 'createdAt', 'updatedAt', '_status', 'slugLocked'].includes(n))
-    expect(names.sort()).toEqual(
-      ['category', 'content', 'eventLocation', 'eventStart', 'excerpt', 'featuredImage', 'publishedAt', 'seo', 'slug', 'title'].sort(),
-    )
+    // Mục 6: tiêu đề, đường dẫn, chuyên mục, ảnh đại diện, trích dẫn ngắn, nội dung, ngày đăng, đánh dấu nổi bật, thời gian và địa điểm (tin sự kiện).
+    const spec = ['title', 'slug', 'category', 'featuredImage', 'excerpt', 'content', 'publishedAt', 'featured', 'eventStart', 'eventLocation']
+    const structural = ['seo']
+    expect(fieldNames()).toEqual([...spec, ...structural].sort())
+  })
+
+  test('đánh dấu nổi bật là ô tick, mặc định tắt', async () => {
+    const field = fieldNamed('featured') as { type: string; defaultValue?: unknown; label?: unknown }
+    expect(field.type).toBe('checkbox')
+    expect(field.label).toBe('Đánh dấu nổi bật')
+    const doc = await createPost({})
+    expect(doc.featured).toBe(false)
+    const featured = await createPost({ title: 'Tin nổi bật', featured: true })
+    expect(featured.featured).toBe(true)
   })
 
   test('ba chuyên mục đúng giá trị và nhãn tiếng Việt', () => {

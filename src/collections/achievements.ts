@@ -1,7 +1,9 @@
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, publishedOnly } from '../access'
 import { seoField } from '../fields/seo'
+import { imageGalleryField } from '../fields/image-gallery'
 import { slugField } from '../fields/slug'
+import { videoUrlField } from '../fields/video-url'
 import { revalidateFor } from '../hooks/revalidate'
 
 export const ACHIEVEMENT_TYPES = [
@@ -33,6 +35,8 @@ export const Achievements: CollectionConfig = {
     { name: 'excerpt', type: 'textarea', label: 'Trích dẫn ngắn', localized: true, maxLength: 300 },
     { name: 'featuredImage', type: 'upload', relationTo: 'media', label: 'Ảnh đại diện', admin: { description: 'Chọn ảnh thuộc loại Ảnh đại diện (16:9).' } },
     { name: 'content', type: 'richText', label: 'Nội dung', localized: true },
+    imageGalleryField(),
+    videoUrlField('Video'),
     seoField(),
   ],
 }

@@ -77,6 +77,7 @@ export const Posts: CollectionConfig = {
       label: 'Ngày đăng',
       admin: { description: 'Dùng để sắp xếp và hiển thị trên trang tin.', date: { pickerAppearance: 'dayAndTime' } },
     },
+    { name: 'featured', type: 'checkbox', label: 'Đánh dấu nổi bật', defaultValue: false, admin: { description: 'Tin được đánh dấu sẽ được chọn hiển thị trên trang chủ.' } },
     { name: 'excerpt', type: 'textarea', label: 'Trích dẫn ngắn', localized: true, maxLength: 300 },
     {
       name: 'featuredImage',
