@@ -69,21 +69,41 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    documents: Document;
     posts: Post;
+    'journal-issues': JournalIssue;
+    'journal-articles': JournalArticle;
+    publications: Publication;
     achievements: Achievement;
+    members: Member;
+    partners: Partner;
+    products: Product;
     albums: Album;
+    pages: Page;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    members: {
+      journalArticles: 'journal-articles';
+    };
+  };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    documents: DocumentsSelect<false> | DocumentsSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    'journal-issues': JournalIssuesSelect<false> | JournalIssuesSelect<true>;
+    'journal-articles': JournalArticlesSelect<false> | JournalArticlesSelect<true>;
+    publications: PublicationsSelect<false> | PublicationsSelect<true>;
     achievements: AchievementsSelect<false> | AchievementsSelect<true>;
+    members: MembersSelect<false> | MembersSelect<true>;
+    partners: PartnersSelect<false> | PartnersSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
     albums: AlbumsSelect<false> | AlbumsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -242,6 +262,30 @@ export interface Media {
   };
 }
 /**
+ * Tải tệp PDF lên đây rồi chọn ở ô file của số Tập san, bài Tập san hoặc ấn phẩm.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents".
+ */
+export interface Document {
+  id: number;
+  /**
+   * Tên để tìm lại tệp trong thư viện, ví dụ “Tập san số 3 năm 2026”.
+   */
+  title: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts".
  */
@@ -290,6 +334,276 @@ export interface Post {
     };
     [k: string]: unknown;
   } | null;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "journal-issues".
+ */
+export interface JournalIssue {
+  id: number;
+  /**
+   * Số thứ tự của kỳ, ví dụ 3.
+   */
+  number: number;
+  /**
+   * Năm xuất bản, ví dụ 2026.
+   */
+  year: number;
+  /**
+   * Tự sinh từ số và năm nếu để trống. Sau lần công bố đầu tiên, đường dẫn bị khóa để không làm hỏng liên kết đã chia sẻ.
+   */
+  slug?: string | null;
+  slugLocked?: boolean | null;
+  /**
+   * Chọn ảnh thuộc loại Bìa ấn phẩm (3:4).
+   */
+  coverImage?: (number | null) | Media;
+  introduction?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Dạng 1234-567X. Để trống nếu Tập san chưa được cấp ISSN.
+   */
+  issn?: string | null;
+  /**
+   * Tệp PDF của cả số. Để trống nếu chưa có bản điện tử.
+   */
+  pdf?: (number | null) | Document;
+  /**
+   * Ba con số của riêng số này, do biên tập viên nhập, ví dụ số bài hoặc số tác giả. Để trống thì trang không hiện phần này.
+   */
+  highlights?:
+    | {
+        /**
+         * Chỉ con số, ví dụ 12.
+         */
+        value: string;
+        /**
+         * Con số đó đếm gì.
+         */
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "journal-articles".
+ */
+export interface JournalArticle {
+  id: number;
+  /**
+   * Mỗi bài thuộc về đúng một số Tập san.
+   */
+  issue: number | JournalIssue;
+  title: string;
+  /**
+   * Tự sinh từ tiêu đề nếu để trống. Sau lần công bố đầu tiên, đường dẫn bị khóa để không làm hỏng liên kết đã chia sẻ.
+   */
+  slug?: string | null;
+  slugLocked?: boolean | null;
+  /**
+   * Thứ tự các dòng chính là thứ tự tác giả in trên bài và trong thẻ trích dẫn, nên hãy xếp đúng thứ tự.
+   */
+  authors: {
+    /**
+     * Viết đúng như in trên bài, ví dụ “PGS.TS. Nguyễn Văn A”.
+     */
+    displayName: string;
+    affiliation?: string | null;
+    /**
+     * Chỉ chọn khi tác giả là người của Viện; chọn rồi thì trang của người đó tự hiện bài này.
+     */
+    member?: (number | null) | Member;
+    id?: string | null;
+  }[];
+  /**
+   * Phần tóm tắt in trên bài. Đây là nội dung công khai của bài, nên không được để trống.
+   */
+  abstract: string;
+  /**
+   * Mỗi dòng một từ khóa, như in dưới phần tóm tắt.
+   */
+  keywords?:
+    | {
+        keyword: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Số trang trong số Tập san in.
+   */
+  pageStart?: number | null;
+  /**
+   * Số trang trong số Tập san in, không nhỏ hơn trang bắt đầu.
+   */
+  pageEnd?: number | null;
+  /**
+   * Tệp PDF toàn văn của riêng bài này. Để trống nếu bản quyền với tác giả không cho công khai; khi đó trang bài bỏ hẳn thẻ trích dẫn tới PDF.
+   */
+  pdf?: (number | null) | Document;
+  fullText?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "members".
+ */
+export interface Member {
+  id: number;
+  title: string;
+  /**
+   * Tự sinh từ tiêu đề nếu để trống. Sau lần công bố đầu tiên, đường dẫn bị khóa để không làm hỏng liên kết đã chia sẻ.
+   */
+  slug?: string | null;
+  slugLocked?: boolean | null;
+  /**
+   * Chọn ảnh thuộc loại Chân dung (khung vuông).
+   */
+  photo?: (number | null) | Media;
+  role?: string | null;
+  affiliation?: string | null;
+  bio?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Công trình ngoài Tập san của Viện, do biên tập viên nhập tay, mỗi dòng một công trình. Bài trong Tập san không nhập ở đây.
+   */
+  works?:
+    | {
+        title: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Số nhỏ hiện trước trên trang Hội đồng. Để trống thì xếp sau những người đã có số.
+   */
+  order?: number | null;
+  /**
+   * Tự lấy từ những bài Tập san có tên thành viên này trong mảng tác giả, không nhập tay ở đây.
+   */
+  journalArticles?: {
+    docs?: (number | JournalArticle)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "publications".
+ */
+export interface Publication {
+  id: number;
+  /**
+   * Dùng cho bộ lọc trên trang Ấn phẩm.
+   */
+  type: 'sach' | 'ky-yeu' | 'bao-cao';
+  title: string;
+  /**
+   * Tự sinh từ tiêu đề nếu để trống. Sau lần công bố đầu tiên, đường dẫn bị khóa để không làm hỏng liên kết đã chia sẻ.
+   */
+  slug?: string | null;
+  slugLocked?: boolean | null;
+  /**
+   * Năm xuất bản.
+   */
+  year?: number | null;
+  /**
+   * Chọn ảnh thuộc loại Bìa ấn phẩm (3:4).
+   */
+  coverImage?: (number | null) | Media;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Tệp PDF vài trang đầu cho người đọc xem thử. Để trống nếu không có.
+   */
+  previewFile?: (number | null) | Document;
+  /**
+   * Đường dẫn tới nơi bán ấn phẩm. Để trống nếu ấn phẩm không bán.
+   */
+  purchaseUrl?: string | null;
   seo?: {
     metaTitle?: string | null;
     metaDescription?: string | null;
@@ -361,6 +675,67 @@ export interface Achievement {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partners".
+ */
+export interface Partner {
+  id: number;
+  title: string;
+  /**
+   * Logo nhận mọi loại ảnh; nên dùng ảnh nền trong suốt.
+   */
+  logo?: (number | null) | Media;
+  /**
+   * Trang Đối tác chia hai nhóm này.
+   */
+  group: 'truong-dai-hoc' | 'cong-dong-chuyen-mon';
+  /**
+   * Trang của đối tác. Để trống nếu đối tác không có trang riêng.
+   */
+  website?: string | null;
+  /**
+   * Số nhỏ hiện trước trong nhóm. Để trống thì xếp sau những đối tác đã có số.
+   */
+  order?: number | null;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: number;
+  /**
+   * Tên nhóm để gom các sản phẩm cùng loại trên trang Sản phẩm. Để trống nếu sản phẩm đứng riêng.
+   */
+  group?: string | null;
+  title: string;
+  /**
+   * Logo nhận mọi loại ảnh; nên dùng ảnh nền trong suốt.
+   */
+  logo?: (number | null) | Media;
+  description?: string | null;
+  /**
+   * Trang riêng của thương hiệu, ví dụ trang bán sách. Bắt buộc, vì khối sản phẩm luôn dẫn người đọc sang đó.
+   */
+  website: string;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "albums".
  */
 export interface Album {
@@ -414,6 +789,122 @@ export interface Album {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  /**
+   * Tự sinh từ tiêu đề nếu để trống. Sau lần công bố đầu tiên, đường dẫn bị khóa để không làm hỏng liên kết đã chia sẻ.
+   */
+  slug?: string | null;
+  slugLocked?: boolean | null;
+  /**
+   * Chọn ảnh thuộc loại Ảnh đại diện (16:9).
+   */
+  coverImage?: (number | null) | Media;
+  /**
+   * Ghép trang từ sáu loại khối có sẵn; kéo để đổi thứ tự.
+   */
+  content?:
+    | (
+        | {
+            text: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'paragraph';
+          }
+        | {
+            /**
+             * Ảnh trong thân bài nhận mọi loại ảnh; ảnh hiện theo chiều rộng cột chữ.
+             */
+            image: number | Media;
+            caption?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'image';
+          }
+        | {
+            items?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'list';
+          }
+        | {
+            caption?: string | null;
+            /**
+             * Bật thì dòng đầu được đọc là tên các cột, cần cho người dùng trình đọc màn hình.
+             */
+            hasHeaderRow?: boolean | null;
+            rows?:
+              | {
+                  cells?:
+                    | {
+                        value?: string | null;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'table';
+          }
+        | {
+            text: string;
+            attribution?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'quote';
+          }
+        | {
+            buttons?:
+              | {
+                  label: string;
+                  /**
+                   * Dán đường dẫn đầy đủ, bắt đầu bằng https://.
+                   */
+                  url: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'buttons';
+          }
+      )[]
+    | null;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -445,16 +936,48 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'documents';
+        value: number | Document;
+      } | null)
+    | ({
         relationTo: 'posts';
         value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'journal-issues';
+        value: number | JournalIssue;
+      } | null)
+    | ({
+        relationTo: 'journal-articles';
+        value: number | JournalArticle;
+      } | null)
+    | ({
+        relationTo: 'publications';
+        value: number | Publication;
       } | null)
     | ({
         relationTo: 'achievements';
         value: number | Achievement;
       } | null)
     | ({
+        relationTo: 'members';
+        value: number | Member;
+      } | null)
+    | ({
+        relationTo: 'partners';
+        value: number | Partner;
+      } | null)
+    | ({
+        relationTo: 'products';
+        value: number | Product;
+      } | null)
+    | ({
         relationTo: 'albums';
         value: number | Album;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -617,6 +1140,24 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents_select".
+ */
+export interface DocumentsSelect<T extends boolean = true> {
+  title?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts_select".
  */
 export interface PostsSelect<T extends boolean = true> {
@@ -631,6 +1172,101 @@ export interface PostsSelect<T extends boolean = true> {
   excerpt?: T;
   featuredImage?: T;
   content?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "journal-issues_select".
+ */
+export interface JournalIssuesSelect<T extends boolean = true> {
+  number?: T;
+  year?: T;
+  slug?: T;
+  slugLocked?: T;
+  coverImage?: T;
+  introduction?: T;
+  issn?: T;
+  pdf?: T;
+  highlights?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        id?: T;
+      };
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "journal-articles_select".
+ */
+export interface JournalArticlesSelect<T extends boolean = true> {
+  issue?: T;
+  title?: T;
+  slug?: T;
+  slugLocked?: T;
+  authors?:
+    | T
+    | {
+        displayName?: T;
+        affiliation?: T;
+        member?: T;
+        id?: T;
+      };
+  abstract?: T;
+  keywords?:
+    | T
+    | {
+        keyword?: T;
+        id?: T;
+      };
+  pageStart?: T;
+  pageEnd?: T;
+  pdf?: T;
+  fullText?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "publications_select".
+ */
+export interface PublicationsSelect<T extends boolean = true> {
+  type?: T;
+  title?: T;
+  slug?: T;
+  slugLocked?: T;
+  year?: T;
+  coverImage?: T;
+  description?: T;
+  previewFile?: T;
+  purchaseUrl?: T;
   seo?:
     | T
     | {
@@ -676,6 +1312,79 @@ export interface AchievementsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "members_select".
+ */
+export interface MembersSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  slugLocked?: T;
+  photo?: T;
+  role?: T;
+  affiliation?: T;
+  bio?: T;
+  works?:
+    | T
+    | {
+        title?: T;
+        id?: T;
+      };
+  order?: T;
+  journalArticles?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partners_select".
+ */
+export interface PartnersSelect<T extends boolean = true> {
+  title?: T;
+  logo?: T;
+  group?: T;
+  website?: T;
+  order?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  group?: T;
+  title?: T;
+  logo?: T;
+  description?: T;
+  website?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "albums_select".
  */
 export interface AlbumsSelect<T extends boolean = true> {
@@ -694,6 +1403,97 @@ export interface AlbumsSelect<T extends boolean = true> {
       };
   videoUrl?: T;
   related?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  slugLocked?: T;
+  coverImage?: T;
+  content?:
+    | T
+    | {
+        paragraph?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        image?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        list?:
+          | T
+          | {
+              items?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        table?:
+          | T
+          | {
+              caption?: T;
+              hasHeaderRow?: T;
+              rows?:
+                | T
+                | {
+                    cells?:
+                      | T
+                      | {
+                          value?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        quote?:
+          | T
+          | {
+              text?: T;
+              attribution?: T;
+              id?: T;
+              blockName?: T;
+            };
+        buttons?:
+          | T
+          | {
+              buttons?:
+                | T
+                | {
+                    label?: T;
+                    url?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+      };
   seo?:
     | T
     | {

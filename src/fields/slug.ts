@@ -3,6 +3,9 @@ import { slugify } from '../lib/slugify'
 
 type Doc = { id?: number | string; slug?: string | null; title?: unknown; _status?: string | null }
 
+/** Lấy chuỗi nguồn để sinh đường dẫn từ bản ghi đang lưu. Mặc định là ô `title`. */
+export type SlugSource = (doc: Record<string, unknown>) => unknown
+
 /**
  * Tài liệu đã từng công bố chưa. Collection không có bản nháp thì coi như công bố ngay khi tạo.
  * Tra cả lịch sử phiên bản, vì tài liệu từng công bố rồi gỡ về bản nháp vẫn phải giữ nguyên đường dẫn.
@@ -49,7 +52,14 @@ async function isTaken(args: {
   return result.docs.length > 0
 }
 
-const prepareSlug: FieldHook = async ({ value, data, originalDoc, collection, req }) => {
+/** Bản ghi đang lưu: giá trị mới ghi đè bản cũ, nhưng cập nhật từng phần (ô không gửi) vẫn lấy được bản cũ. */
+function merged(data: Record<string, unknown> | undefined, originalDoc: Record<string, unknown> | undefined): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...(originalDoc ?? {}) }
+  for (const [key, value] of Object.entries(data ?? {})) if (value !== undefined && value !== null) result[key] = value
+  return result
+}
+
+const prepareSlug = (source?: SlugSource): FieldHook => async ({ value, data, originalDoc, collection, req }) => {
   if (!collection) return value
   const collectionSlug = collection.slug as CollectionSlug
   const id = originalDoc?.id as number | string | undefined
@@ -58,8 +68,10 @@ const prepareSlug: FieldHook = async ({ value, data, originalDoc, collection, re
     return originalDoc?.slug
   }
 
-  const source = typeof value === 'string' && value.trim() !== '' ? value : String(data?.title ?? originalDoc?.title ?? '')
-  const base = slugify(source)
+  const doc = merged(data as Record<string, unknown> | undefined, originalDoc as Record<string, unknown> | undefined)
+  const from = source ? source(doc) : doc.title
+  const text = typeof value === 'string' && value.trim() !== '' ? value : String(from ?? '')
+  const base = slugify(text)
 
   let candidate = base
   for (let n = 2; await isTaken({ collection: collectionSlug, slug: candidate, id, req }); n++) {
@@ -74,8 +86,13 @@ const lockFlag: FieldHook = async ({ originalDoc, data, collection, req }) => {
   return hasBeenPublished({ collection: collection.slug as CollectionSlug, id: doc?.id, doc, req })
 }
 
-/** Trả về hai ô: `slug` và cờ `slugLocked` (chỉ để trang quản trị hiện trạng thái khóa, không lưu vào database). */
-export function slugField(): Field {
+/**
+ * Trả về hai ô: `slug` và cờ `slugLocked` (chỉ để trang quản trị hiện trạng thái khóa, không lưu vào database).
+ *
+ * `source` chỉ cần cho collection không có ô `title` — ví dụ số Tập san, nơi đường dẫn ghép từ số và năm;
+ * khi đó truyền `sourceLabel` để mô tả trong trang quản trị nói đúng ô nào sinh ra đường dẫn.
+ */
+export function slugField({ source, sourceLabel = 'tiêu đề' }: { source?: SlugSource; sourceLabel?: string } = {}): Field {
   return {
     type: 'row',
     fields: [
@@ -86,11 +103,10 @@ export function slugField(): Field {
         unique: true,
         index: true,
         admin: {
-          description:
-            'Tự sinh từ tiêu đề nếu để trống. Sau lần công bố đầu tiên, đường dẫn bị khóa để không làm hỏng liên kết đã chia sẻ.',
+          description: `Tự sinh từ ${sourceLabel} nếu để trống. Sau lần công bố đầu tiên, đường dẫn bị khóa để không làm hỏng liên kết đã chia sẻ.`,
           components: { Field: '/components/admin/slug-field#SlugField' },
         },
-        hooks: { beforeValidate: [prepareSlug] },
+        hooks: { beforeValidate: [prepareSlug(source)] },
       },
       {
         name: 'slugLocked',
