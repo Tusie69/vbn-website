@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
+import type { CollectionAfterChangeHook, GlobalAfterChangeHook, PayloadRequest } from 'payload'
 
 /**
  * Tính danh sách đường dẫn cần làm mới từ một tài liệu.
@@ -7,12 +7,15 @@ import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
  */
 export type PathsFor = (doc: unknown, req: PayloadRequest) => string[] | Promise<string[]>
 
-export type Revalidator = (path: string) => void | Promise<void>
+/** `type` là của revalidatePath: 'layout' làm mới cả cây dưới đường dẫn đó, mặc định chỉ làm mới đúng trang. */
+export type RevalidateScope = 'page' | 'layout'
+
+export type Revalidator = (path: string, type?: RevalidateScope) => void | Promise<void>
 
 /** Bản thật: gọi revalidatePath của Next. Nạp muộn để module này vẫn import được ngoài tiến trình Next (test, script). */
-const nextRevalidator: Revalidator = async (path) => {
+const nextRevalidator: Revalidator = async (path, type) => {
   const { revalidatePath } = await import('next/cache')
-  revalidatePath(path)
+  revalidatePath(path, type)
 }
 
 let revalidator: Revalidator = nextRevalidator
@@ -58,6 +61,27 @@ export function revalidateFor(paths: PathsFor): CollectionAfterChangeHook {
         await revalidator(path)
       } catch (error) {
         req.payload.logger.error({ err: error, path }, 'Không làm mới được trang sau khi lưu')
+      }
+    }
+    return doc
+  }
+}
+
+/**
+ * Hook afterChange cho global. Global không có bản nháp nên không có `_status`: mọi lần lưu đều đã công khai, và đều làm mới.
+ * Hook của global nhận `{ doc, previousDoc, req, global, context }` — không có `operation` như collection.
+ *
+ * `scope: 'layout'` dành cho dữ liệu nằm ở header và footer, hiện trên mọi trang kể cả các trang động
+ * mà ta không liệt kê được đường dẫn. Lỗi làm mới được ghi log chứ không làm hỏng việc lưu, như hook của collection.
+ */
+export function revalidateGlobalFor(paths: string[], scope: RevalidateScope = 'page'): GlobalAfterChangeHook {
+  return async ({ doc, req }) => {
+    if (req.context?.disableRevalidate) return doc
+    for (const path of new Set(paths)) {
+      try {
+        await revalidator(path, scope)
+      } catch (error) {
+        req.payload.logger.error({ err: error, path }, 'Không làm mới được trang sau khi lưu global')
       }
     }
     return doc

@@ -1,5 +1,7 @@
 import type { CollectionConfig, GlobalConfig } from 'payload'
 import { Achievements } from './achievements'
+import { Home } from '../globals/home'
+import { SiteSettings } from '../globals/site-settings'
 import { Albums } from './albums'
 import { Documents } from './documents'
 import { JournalArticles } from './journal-articles'
@@ -29,4 +31,4 @@ export const collections: CollectionConfig[] = [
   Pages,
 ]
 
-export const globals: GlobalConfig[] = []
+export const globals: GlobalConfig[] = [Home, SiteSettings]

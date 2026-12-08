@@ -113,8 +113,14 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('vi' | 'zh') | ('vi' | 'zh')[];
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    home: Home;
+    'site-settings': SiteSetting;
+  };
+  globalsSelect: {
+    home: HomeSelect<false> | HomeSelect<true>;
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+  };
   locale: 'vi' | 'zh';
   widgets: {
     collections: CollectionsWidget;
@@ -1536,6 +1542,368 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home".
+ */
+export interface Home {
+  id: number;
+  /**
+   * Nhập cố định. Nút chính cuộn xuống section Về Viện Bác Nhã, nút phụ cuộn xuống form đăng ký.
+   */
+  banner?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    slogan?: string | null;
+    intro?: string | null;
+    /**
+     * Chọn ảnh thuộc loại Ảnh đại diện (16:9). Đây là ảnh duy nhất của trang chủ được tải ngay.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Nút chính.
+     */
+    ctaLabel?: string | null;
+    secondaryCtaLabel?: string | null;
+  };
+  /**
+   * Nhập cố định. Nút dẫn tới trang Giới thiệu.
+   */
+  about?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+    /**
+     * Tối đa ba thẻ, mỗi thẻ có biểu tượng.
+     */
+    values?:
+      | {
+          /**
+           * Biểu tượng nhận mọi loại ảnh; nên dùng ảnh vuông, nền trong suốt.
+           */
+          icon?: (number | null) | Media;
+          title: string;
+          description?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Nút dẫn tới trang Giới thiệu, ví dụ Tìm hiểu thêm.
+     */
+    ctaLabel?: string | null;
+  };
+  /**
+   * Nhập cố định, lưới ba cột tự đánh số. Không có nút.
+   */
+  activities?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+    /**
+     * Tối đa sáu lĩnh vực; số thứ tự tự đánh theo thứ tự ở đây.
+     */
+    items?:
+      | {
+          title: string;
+          description?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * Lấy tự động bốn thành tựu mới nhất. Ở đây chỉ chỉnh chữ của section.
+   */
+  achievements?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+    /**
+     * Nút dẫn tới trang Thành tựu.
+     */
+    ctaLabel?: string | null;
+  };
+  /**
+   * Lấy tự động ba thẻ Đào tạo, Xuất bản, Hợp tác giáo dục. Mỗi thẻ dẫn tới trang Sản phẩm, không có nút riêng.
+   */
+  products?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * Lấy tự động bốn ấn phẩm mới nhất. Ở đây chỉ chỉnh chữ của section.
+   */
+  publications?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+    /**
+     * Nút dẫn tới trang Ấn phẩm.
+     */
+    ctaLabel?: string | null;
+  };
+  /**
+   * Lấy tự động một bài nổi bật và ba bài gần nhất.
+   */
+  news?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+    /**
+     * Nút dẫn tới trang Tin tức.
+     */
+    ctaLabel?: string | null;
+    /**
+     * Chọn một bài đã công bố để đặt ảnh lớn bên trái. Để trống thì lấy tin mới nhất được đánh dấu nổi bật.
+     */
+    featuredPost?: (number | null) | Post;
+  };
+  /**
+   * Lấy tự động logo đối tác. Ở đây chỉ chỉnh chữ của section.
+   */
+  partners?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+    /**
+     * Nút dẫn tới trang Đối tác.
+     */
+    ctaLabel?: string | null;
+  };
+  /**
+   * Lấy tự động sáu ảnh gần nhất. Ở đây chỉ chỉnh chữ của section.
+   */
+  gallery?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+    /**
+     * Nút dẫn tới trang Thư viện.
+     */
+    ctaLabel?: string | null;
+  };
+  /**
+   * Nền màu chính. Các ô họ tên, email, đơn vị công tác cố định; ở đây chỉ chỉnh chữ.
+   */
+  newsletter?: {
+    /**
+     * Tắt thì section biến mất khỏi trang chủ. Section chưa có dữ liệu cũng tự ẩn, không hiện khung rỗng.
+     */
+    enabled?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+    consentLabel?: string | null;
+    /**
+     * Nút gửi.
+     */
+    ctaLabel?: string | null;
+    /**
+     * Hiện ngay tại chỗ sau khi gửi thành công.
+     */
+    thankYouMessage?: string | null;
+  };
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  tagline?: string | null;
+  address?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  openingHours?: string | null;
+  socialLinks?:
+    | {
+        platform: 'facebook' | 'youtube' | 'zalo' | 'tiktok' | 'linkedin';
+        /**
+         * Địa chỉ trang của Viện, bắt đầu bằng http:// hoặc https://.
+         */
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  copyright?: string | null;
+  /**
+   * Logo nhận mọi loại ảnh; nên dùng ảnh nền trong suốt.
+   */
+  logo?: (number | null) | Media;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home_select".
+ */
+export interface HomeSelect<T extends boolean = true> {
+  banner?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        slogan?: T;
+        intro?: T;
+        image?: T;
+        ctaLabel?: T;
+        secondaryCtaLabel?: T;
+      };
+  about?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        intro?: T;
+        values?:
+          | T
+          | {
+              icon?: T;
+              title?: T;
+              description?: T;
+              id?: T;
+            };
+        ctaLabel?: T;
+      };
+  activities?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        intro?: T;
+        items?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+              id?: T;
+            };
+      };
+  achievements?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        intro?: T;
+        ctaLabel?: T;
+      };
+  products?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        intro?: T;
+      };
+  publications?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        intro?: T;
+        ctaLabel?: T;
+      };
+  news?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        intro?: T;
+        ctaLabel?: T;
+        featuredPost?: T;
+      };
+  partners?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        intro?: T;
+        ctaLabel?: T;
+      };
+  gallery?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        intro?: T;
+        ctaLabel?: T;
+      };
+  newsletter?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        intro?: T;
+        consentLabel?: T;
+        ctaLabel?: T;
+        thankYouMessage?: T;
+      };
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  tagline?: T;
+  address?: T;
+  email?: T;
+  phone?: T;
+  openingHours?: T;
+  socialLinks?:
+    | T
+    | {
+        platform?: T;
+        url?: T;
+        id?: T;
+      };
+  copyright?: T;
+  logo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

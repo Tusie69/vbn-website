@@ -17,7 +17,7 @@ export type TestPayload = Omit<Payload, 'create' | 'update' | 'findByID' | 'find
   find(args: { collection: string; where?: AnyDoc; draft?: boolean; user?: unknown; overrideAccess?: boolean }): Promise<{ docs: AnyDoc[] }>
   delete(args: { collection: string; id: number | string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
   findGlobal(args: { slug: string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
-  updateGlobal(args: { slug: string; data: AnyDoc; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
+  updateGlobal(args: { slug: string; data: AnyDoc; context?: AnyDoc; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
   create(args: { collection: string; data: AnyDoc; file?: unknown; draft?: boolean; context?: AnyDoc; depth?: number; locale?: string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
   findByID(args: { collection: string; id: number | string; draft?: boolean; locale?: string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
   update(args: { collection: string; id: number | string; data: AnyDoc; draft?: boolean; context?: AnyDoc; locale?: string; user?: unknown; overrideAccess?: boolean }): Promise<AnyDoc>
